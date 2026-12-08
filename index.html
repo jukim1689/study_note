@@ -159,6 +159,14 @@ article.sheet{background-image:none}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:1000px){.split{grid-template-columns:minmax(0,1fr)}}
 .ed textarea{min-height:480px;font:14px/1.6 "JetBrains Mono",monospace;resize:vertical}
+.bodyc{display:grid;gap:4px}.lbl{font-size:14px;font-weight:500}
+.tbw{position:sticky;top:65px;z-index:3}
+.tb{display:flex;flex-wrap:wrap;gap:4px 8px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.tg{display:flex;gap:2px}.tg+.tg{padding-left:8px;border-left:1px solid var(--line)}
+.tb button{min-width:34px;height:34px;padding:0 8px;border:0;border-radius:7px;background:none;font-size:13px;white-space:nowrap}
+.tb button:hover{background:var(--blue2);color:var(--blue)}
+.tbpop{position:absolute;left:0;top:calc(100% + 6px);display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:0 12px 30px -16px rgba(0,0,0,.4)}
+.tbpop[hidden]{display:none}.tbpop label{display:grid;gap:2px;font-size:13px}.tbpop input{width:80px;min-height:40px}.tbpop .btn{height:40px}
 .pv{border:1px solid var(--line);border-radius:10px;padding:4px 18px;background:var(--paper);max-height:620px;overflow:auto}
 .hint{font-size:13px;color:var(--mut);margin:0}
 .err{color:var(--red);font-size:14px;margin:0}
@@ -363,6 +371,46 @@ function parseFM(text){
   if(o.tags)o.tags=o.tags.replace(/^\[|\]$/g,"").split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean);
   o.body=text.slice(m[0].length).replace(/^\s+/,"");return o}
 
+function mdInsert(B,text,selA,selB){B.focus();let ok=false;try{ok=document.execCommand("insertText",false,text)}catch(e){}
+  if(!ok){const a=B.selectionStart;B.setRangeText(text,a,B.selectionEnd,"end");B.dispatchEvent(new Event("input"))}
+  if(selA!=null){const end=B.selectionEnd,st=end-text.length;B.setSelectionRange(st+selA,st+(selB??selA))}}
+function mdWrap(B,l,r,ph){const a=B.selectionStart,b=B.selectionEnd,sel=B.value.slice(a,b)||ph;mdInsert(B,l+sel+r,l.length,l.length+sel.length)}
+function mdLines(B,fn){const v=B.value;let a=v.lastIndexOf("\n",B.selectionStart-1)+1,b=v.indexOf("\n",B.selectionEnd-(B.selectionEnd>B.selectionStart&&v[B.selectionEnd-1]==="\n"?1:0));if(b<0)b=v.length;
+  const col=B.selectionStart===B.selectionEnd;const lines=v.slice(a,b).split("\n");const out=fn(lines).join("\n");B.setSelectionRange(a,b);mdInsert(B,out);if(col)B.setSelectionRange(a+out.length,a+out.length);else B.setSelectionRange(a,a+out.length)}
+function mdBlock(B,text,selA,selB){const v=B.value,a=B.selectionStart,b=B.selectionEnd;const pre=a===0||v.slice(0,a).endsWith("\n\n")?"":v.slice(0,a).endsWith("\n")?"\n":"\n\n";const post=v.slice(b).startsWith("\n")?"\n":"\n\n";
+  mdInsert(B,pre+text+post,selA!=null?pre.length+selA:null,selB!=null?pre.length+selB:null)}
+const LIST=/^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)[.)] |> )/;
+function mdPrefix(B,kind){mdLines(B,ls=>{const all=ls.filter(l=>l.trim()).length?ls.filter(l=>l.trim()):ls;
+  const has={ul:/^\s*[-*+] (?!\[[ xX]\] )/,ol:/^\s*\d+[.)] /,task:/^\s*[-*+] \[[ xX]\] /,quote:/^\s*> /}[kind];const on=all.every(l=>has.test(l));let k=0;
+  return ls.map(l=>{if(!l.trim()&&ls.length>1)return l;const ind=(l.match(/^\s*/)||[""])[0],body=l.slice(ind.length).replace(/^([-*+] \[[ xX]\] |[-*+] |\d+[.)] |> )/,"");
+    if(on)return ind+body;k++;return ind+{ul:"- ",ol:k+". ",task:"- [ ] ",quote:"> "}[kind]+body})})}
+function mdHeading(B,lv){mdLines(B,ls=>ls.map(l=>{const body=l.replace(/^#{1,6}\s+/,"");const cur=(l.match(/^(#{1,6})\s/)||[])[1];return cur&&cur.length===lv?body:"#".repeat(lv)+" "+body}))}
+function mdTable(B,r,c){const h="| "+Array.from({length:c},(_,i)=>"열"+(i+1)).join(" | ")+" |",d="|"+" --- |".repeat(c),row="| "+Array(c).fill("  ").join(" | ")+" |";
+  mdBlock(B,[h,d,...Array(r).fill(row)].join("\n"),2,4)}
+function mdAct(B,k){switch(k){
+  case "h1":case "h2":case "h3":return mdHeading(B,+k[1]);
+  case "b":return mdWrap(B,"**","**","굵은 글씨");case "i":return mdWrap(B,"*","*","기울인 글씨");case "s":return mdWrap(B,"~~","~~","취소선");case "code":return mdWrap(B,"`","`","code");
+  case "ul":case "ol":case "task":case "quote":return mdPrefix(B,k);
+  case "pre":{const sel=B.value.slice(B.selectionStart,B.selectionEnd);return sel?mdBlock(B,"```\n"+sel+"\n```"):mdBlock(B,"```python\n\n```",10,10)}
+  case "hr":return mdBlock(B,"---");
+  case "link":{const sel=B.value.slice(B.selectionStart,B.selectionEnd)||"링크 글자";return mdInsert(B,"["+sel+"](https://)",sel.length+3,sel.length+11)}
+  case "wiki":return mdWrap(B,"[[","]]","노트 제목");
+  case "m":return mdWrap(B,"$","$","x^2");
+  case "mm":{const sel=B.value.slice(B.selectionStart,B.selectionEnd)||"x^2";return mdBlock(B,"$$\n"+sel+"\n$$",3,3+sel.length)}
+  case "table":{const p=$("#tbPop");p.hidden=false;$("#tpR").focus();$("#tpR").select();return}}}
+function setupToolbar(B){
+  document.querySelector(".tb").addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault()});
+  document.querySelector(".tb").addEventListener("click",e=>{const b=e.target.closest("[data-md]");if(b)mdAct(B,b.dataset.md)});
+  $("#tpX").onclick=()=>{$("#tbPop").hidden=true;B.focus()};
+  $("#tpOk").onclick=()=>{const r=Math.min(30,Math.max(1,+$("#tpR").value||3)),c=Math.min(12,Math.max(1,+$("#tpC").value||3));$("#tbPop").hidden=true;mdTable(B,r,c)};
+  $("#tbPop").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("#tpOk").click()}if(e.key==="Escape"){e.stopPropagation();$("#tpX").click()}});
+  B.addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)return;const mod=e.ctrlKey||e.metaKey;
+    if(mod&&!e.altKey){const k=e.key.toLowerCase();const m={b:"b",i:"i",k:"link"}[k]||(k==="m"?(e.shiftKey?"mm":"m"):null);if(m){e.preventDefault();mdAct(B,m);return}}
+    if(e.key==="Enter"&&!e.shiftKey&&!mod&&B.selectionStart===B.selectionEnd){const v=B.value,p=B.selectionStart,ls=v.lastIndexOf("\n",p-1)+1,line=v.slice(ls,p),m=LIST.exec(line);if(!m)return;
+      e.preventDefault();if(!line.slice(m[0].length).trim()){B.setRangeText("",ls,p,"start");B.setSelectionRange(ls,ls);B.dispatchEvent(new Event("input"));return}
+      const mk=m[3]?(+m[3]+1)+m[2].slice(m[3].length):m[2].replace(/\[[xX]\]/,"[ ]");mdInsert(B,"\n"+m[1]+mk);return}
+    if(e.key==="Tab"&&!mod){const v=B.value,ls=v.lastIndexOf("\n",B.selectionStart-1)+1;if(!LIST.test(v.slice(ls,v.indexOf("\n",ls)<0?v.length:v.indexOf("\n",ls))))return;
+      e.preventDefault();mdLines(B,lines=>lines.map(l=>e.shiftKey?l.replace(/^ {1,2}/,""):"  "+l))}})}
 let newCat=null;
 function edit(n){
   const lockCat=!n&&newCat!==null;const startCat=newCat!==null?newCat:(F.cat||"");newCat=null;
@@ -376,10 +424,16 @@ function edit(n){
   <label>상태<select id="eS">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select></label>
   <label>출처<input id="eR" value="${esc(n.source)}" placeholder="Claude 대화 (날짜)"></label></div>
   <p class="hint">Claude가 정리한 마크다운을 본문에 그대로 붙여 넣으면 맨 위 --- 사이의 제목·카테고리·태그·상태가 자동으로 채워져요. 수식은 $…$ (<button type="button" class="linkb" data-panel>수식 가이드 열기</button>), 노트 링크는 [[제목]]. 다른 노트를 보면서 쓰려면 <button type="button" class="linkb" data-ppick>노트 옆에 띄우기</button>.</p>
-  <div class="split"><label>본문 (마크다운)<textarea id="eB" spellcheck="false">${esc(n.body)}</textarea></label><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
+  <div class="split"><div class="bodyc"><span class="lbl">본문 (마크다운)</span><div class="tbw"><div class="tb" role="toolbar" aria-label="서식">
+<span class="tg"><button type="button" data-md="h1" title="큰 제목">제목1</button><button type="button" data-md="h2" title="제목">제목2</button><button type="button" data-md="h3" title="작은 제목">제목3</button></span>
+<span class="tg"><button type="button" data-md="b" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-md="i" title="기울임 (Ctrl+I)"><i>I</i></button><button type="button" data-md="s" title="취소선"><s>S</s></button><button type="button" data-md="code" title="코드">&lt;/&gt;</button></span>
+<span class="tg"><button type="button" data-md="ul" title="글머리표 목록">• 목록</button><button type="button" data-md="ol" title="번호 목록">1. 목록</button><button type="button" data-md="task" title="체크리스트">체크</button><button type="button" data-md="quote" title="인용">인용</button></span>
+<span class="tg"><button type="button" data-md="table" title="표 넣기">표</button><button type="button" data-md="pre" title="코드 블록">코드 블록</button><button type="button" data-md="hr" title="구분선">구분선</button></span>
+<span class="tg"><button type="button" data-md="link" title="링크 (Ctrl+K)">링크</button><button type="button" data-md="wiki" title="다른 노트 링크">[[노트]]</button><button type="button" data-md="m" title="문장 속 수식 (Ctrl+M)">$수식$</button><button type="button" data-md="mm" title="한 줄 수식 (Ctrl+Shift+M)">$$수식$$</button></span>
+</div><div class="tbpop" id="tbPop" hidden><label>행<input id="tpR" type="number" min="1" max="30" value="3"></label><label>열<input id="tpC" type="number" min="1" max="12" value="3"></label><button type="button" class="btn pri" id="tpOk">표 넣기</button><button type="button" class="btn" id="tpX">취소</button></div></div><textarea id="eB" spellcheck="false" aria-label="본문">${esc(n.body)}</textarea></div><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
   <p class="err" id="eE"></p>
   <div class="acts"><button class="btn pri" type="submit">저장</button><button class="btn" type="button" id="eX">취소</button></div></form></div>`;
-  const B=$("#eB"),pv=$("#pv");let t;
+  const B=$("#eB"),pv=$("#pv");let t;setupToolbar(B);
   const prev=()=>{pv.innerHTML=renderMd(B.value)||'<p class="hint">본문을 쓰면 여기에 보여요.</p>';decorate(pv)};prev();
   const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category&&!lockCat)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
   B.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(prev,250)});

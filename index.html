@@ -34,6 +34,8 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 #q{flex:1 1 220px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
 .btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);white-space:nowrap;font-weight:500}
 .btn:hover{border-color:var(--mut)}
+.ico{width:44px;padding:0;display:inline-grid;place-items:center;flex:none}
+#sideBtn[aria-pressed=true]{color:var(--blue)}
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .pri{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0d1020)}
 .pri:hover{filter:brightness(1.08)}
@@ -42,6 +44,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
 .banner{margin:0;padding:10px max(3vw,14px);background:var(--hl);font-size:14px}
 </style>
 <header class="top">
+  <button class="btn ico" id="sideBtn" aria-pressed="true" aria-label="분류 바 접기·펼치기" title="분류 바 접기·펼치기 ( [ 키 )"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M7.5 3.5v13"/><path d="M4.5 7h1M4.5 9.5h1M4.5 12h1" stroke-linecap="round"/></svg></button>
   <a class="brand" href="#notes">공부 노트</a>
   <input id="q" type="search" placeholder="제목·내용·태그 검색" aria-label="검색">
   <button class="btn" id="lxToggle" aria-pressed="false" title="수식 가이드를 옆에 띄우기">수식 가이드</button>
@@ -71,6 +74,7 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .st-복습필요{background:var(--hl)}
 .st-이해함{color:var(--ok);box-shadow:inset 0 0 0 1px currentColor}
 .st-정리중{color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+@media(min-width:861px){body.sideoff #side{display:none}body.sideoff .wrap{grid-template-columns:minmax(0,1fr);padding-left:max(2.5vw,14px)}}
 @media(max-width:860px){
   .wrap{grid-template-columns:minmax(0,1fr);gap:14px}
   .wrap{padding:16px max(3vw,14px) 64px}#main{padding-top:0}
@@ -553,6 +557,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data
   if(matchMedia("(max-width:860px)").matches&&b.closest("#side"))$("#side").open=false;go("notes")});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim();const h=location.hash.slice(1);if(h&&h!=="notes")go("notes");else{home();renderSide()}});
 $("#newBtn").onclick=()=>go("new");
+function setSide(off){document.body.classList.toggle("sideoff",off);$("#sideBtn").setAttribute("aria-pressed",String(!off));LS.set("sn-sideoff",off)}
+$("#sideBtn").onclick=()=>{if(matchMedia("(max-width:860px)").matches){const d=$("#side");d.open=!d.open;if(d.open)d.scrollIntoView({block:"nearest"})}else setSide(!document.body.classList.contains("sideoff"))};
+setSide(!!LS.get("sn-sideoff",false));
 $("#lxToggle").onclick=()=>setPanel($("#lxPanel").hidden);
 $("#lxClose").onclick=()=>setPanel(false);
 $("#lxBig").onclick=()=>setPanel(false);
@@ -561,7 +568,7 @@ try{if(localStorage.getItem("lxOpen"))setPanel(true)}catch(e){}
 $("#copyPrompt").onclick=()=>copy(PROMPT,"정리 프롬프트를 복사했어요. Claude 대화에 붙여 넣으세요.");
 addEventListener("hashchange",route);
 const mq=matchMedia("(max-width:860px)");const syncSide=()=>{$("#side").open=!mq.matches};syncSide();mq.addEventListener("change",syncSide);
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
 
 (async()=>{
   try{const r=await fetch("notes.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);

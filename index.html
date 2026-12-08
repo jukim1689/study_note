@@ -62,6 +62,11 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
 .side h4{margin:18px 0 6px;font-size:13px;color:var(--mut);font-weight:600}
 .side h4:first-child{margin-top:0}
 .side ul{list-style:none;margin:0;padding:0}
+.fr{display:flex;align-items:center;gap:2px}.fr .f{flex:1}
+.ic{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border:0;border-radius:7px;background:none;color:var(--mut);opacity:0}
+.fr:hover .ic,.fr:focus-within .ic,.ic.vis{opacity:1}.ic:hover{background:var(--blue2);color:var(--blue)}
+@media(hover:none){.ic{opacity:1}}
+.h4r{display:flex;align-items:center;justify-content:space-between;margin-top:18px}.h4r h4{margin:0!important}
 .side ul ul{padding-left:14px;border-left:1px solid var(--line);margin-left:10px}
 .f{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px}
 .f:hover{background:var(--paper)}
@@ -199,13 +204,16 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .lxp-b{container-type:inline-size}
 .compact .lx-nav{flex-wrap:wrap;overflow:visible}
 @container (min-width:520px){.compact .lx-row{grid-template-columns:minmax(110px,.8fr) minmax(0,1.3fr) auto;gap:2px 14px}.compact .lx-r{grid-column:1;grid-row:1/3}.compact .lx-c{grid-column:2;grid-row:1;align-self:end}.compact .lx-d{grid-column:2;grid-row:2;align-self:start}.compact .lx-b{grid-column:3;grid-row:1/3}}
-@media(min-width:1100px){body.lxopen .wrap{margin:0 max(380px,33.34vw) 0 0;max-width:none}body.lxopen .top{padding-right:calc(max(380px,33.34vw) + 14px)}body.lxopen.editing .wrap{grid-template-columns:minmax(0,1fr)}body.lxopen.editing #side{display:none}body.lxopen.editing .wrap{padding-left:max(2.5vw,14px)}}
+@media(min-width:1100px){body.lxopen .wrap{margin:0 max(380px,33.34vw) 0 0;max-width:none}body.lxopen .top{padding-right:calc(max(380px,33.34vw) + 14px)}}
 @media(max-width:1099px){.lxp{top:auto;height:55vh;width:100%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}body.lxopen .wrap{padding-bottom:58vh}}
 .lx-tip{background:var(--paper);border:1px dashed var(--mut);border-radius:10px;padding:12px 16px;margin-top:12px;font-size:15px}
 .lx-tip li{margin:4px 0}
 </style>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><h3 id="mT"></h3><p id="mB" class="hint"></p><div class="acts"><button class="btn" id="mNo">취소</button><button class="btn pri" id="mYes">확인</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
+<div id="catM" class="modal" hidden><form class="box ed" id="catF" novalidate><h3 id="cT"></h3><p class="hint" id="cMsg"></p>
+<label>카테고리 경로<input id="cI" autocomplete="off" placeholder="큰분류/작은분류"></label><p class="hint">‘/’로 단계를 나눠요. 예: 무선통신/물리계층</p>
+<p class="err" id="cErr"></p><div class="acts"><button class="btn pri" type="submit" id="cOk"></button><button class="btn" type="button" id="cX">취소</button></div></form></div>
 <div id="setM" class="modal" hidden><form class="box ed" id="setF" style="max-width:500px" novalidate><h3>GitHub 저장소 연결</h3><p class="hint" id="setMsg"></p>
 <div class="g4"><label>사용자 이름<input id="sO" autocomplete="off"></label><label>저장소 이름<input id="sR" autocomplete="off"></label></div>
 <label>브랜치<input id="sB" autocomplete="off"></label>
@@ -293,18 +301,18 @@ function decorate(el){
 
 function renderSide(){
   const root={c:{}};for(const n of notes){let node=root,path="";for(const p of catOf(n).split("/")){path=path?path+"/"+p:p;node.c[p]=node.c[p]||{c:{},n:0,path};node=node.c[p];node.n++}}
-  const tree=node=>`<ul>${Object.keys(node.c).sort().map(k=>{const x=node.c[k];return `<li><button class="f ${F.cat===x.path?"on":""}" data-cat="${esc(x.path)}">${esc(k)}<span>${x.n}</span></button>${Object.keys(x.c).length?tree(x):""}</li>`}).join("")}</ul>`;
+  const tree=node=>`<ul>${Object.keys(node.c).sort().map(k=>{const x=node.c[k];return `<li><div class="fr"><button class="f ${F.cat===x.path?"on":""}" data-cat="${esc(x.path)}">${esc(k)}<span>${x.n}</span></button><button class="ic" data-newcat="${esc(x.path)}" title="‘${esc(x.path)}’에 새 노트" aria-label="‘${esc(x.path)}’에 새 노트"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button><button class="ic" data-rencat="${esc(x.path)}" title="카테고리 수정" aria-label="‘${esc(x.path)}’ 카테고리 수정"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg></button></div>${Object.keys(x.c).length?tree(x):""}</li>`}).join("")}</ul>`;
   const tc={};notes.forEach(n=>(n.tags||[]).forEach(t=>tc[t]=(tc[t]||0)+1));
   const sc=s=>notes.filter(n=>n.status===s).length;
   sideIn.innerHTML=`<h4>상태</h4><ul><li><button class="f ${!F.status&&!F.cat&&!F.tag?"on":""}" data-all>전체 노트<span>${notes.length}</span></button></li>${STATUSES.map(s=>`<li><button class="f ${F.status===s?"on":""}" data-status="${s}">${s}<span>${sc(s)}</span></button></li>`).join("")}</ul>
-  <h4>카테고리</h4>${notes.length?tree(root):'<p class="hint">아직 없어요</p>'}
+  <div class="h4r"><h4>카테고리</h4><button class="ic vis" data-catnew title="새 카테고리 만들기" aria-label="새 카테고리 만들기"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button></div>${notes.length?tree(root):'<p class="hint">아직 없어요. + 를 눌러 첫 카테고리를 만들어 보세요.</p>'}
   <h4>태그</h4><div class="tags">${Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>`<button class="tag ${F.tag===t?"on":""}" data-tag="${esc(t)}">#${esc(t)} ${tc[t]}</button>`).join("")||'<p class="hint">아직 없어요</p>'}</div>`}
 
 function home(){
   const list=sorted().filter(match),filtered=F.q||F.cat||F.tag||F.status;
   const title=F.cat?F.cat.split("/").join(" › "):F.tag?"#"+F.tag:F.status?F.status:F.q?"검색 결과":"모든 노트";
   const week=Date.now()-7*864e5,rev=notes.filter(n=>n.status==="복습필요").sort((a,b)=>String(a.updated).localeCompare(String(b.updated)));
-  main.innerHTML=`<div class="sheet"><div class="hd"><h1>${esc(title)}</h1>${filtered?`<button class="btn" data-all>필터 지우기</button>`:""}</div>
+  main.innerHTML=`<div class="sheet"><div class="hd"><h1>${esc(title)}</h1><div class="acts" style="margin:0">${F.cat?`<button class="btn pri" data-newcat="${esc(F.cat)}">이 카테고리에 새 노트</button><button class="btn" data-rencat="${esc(F.cat)}">카테고리 수정</button>`:""}${filtered?`<button class="btn" data-all>필터 지우기</button>`:""}</div></div>
   ${filtered?`<p class="hint" style="margin:-8px 0 16px">${list.length}개 노트${F.q?` · “${esc(F.q)}” 검색`:""}</p>`:`<div class="stats"><div><b>${notes.length}</b>전체 노트</div><div><b>+${notes.filter(n=>new Date(n.created)>week).length}</b>최근 7일</div><div class="r"><b>${rev.length}</b>복습 필요</div><div><b>${new Set(notes.map(catOf)).size}</b>카테고리</div></div>
   ${rev.length?`<div class="queue"><h3>복습할 노트</h3>${rev.slice(0,4).map(n=>`<a href="#${esc(n.id)}">${esc(n.title)}</a>`).join("")}</div>`:""}`}
   ${list.length?`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${esc(catOf(n).split("/").join(" › "))}${(n.tags||[]).map(t=>` · #${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`
@@ -336,10 +344,12 @@ function parseFM(text){
   if(o.tags)o.tags=o.tags.replace(/^\[|\]$/g,"").split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean);
   o.body=text.slice(m[0].length).replace(/^\s+/,"");return o}
 
+let newCat=null;
 function edit(n){
-  const isNew=!n;n=n||{title:"",category:F.cat||"",tags:F.tag?[F.tag]:[],status:"정리중",source:"",body:""};
+  const lockCat=!n&&newCat!==null;const startCat=newCat!==null?newCat:(F.cat||"");newCat=null;
+  const isNew=!n;n=n||{title:"",category:startCat,tags:F.tag?[F.tag]:[],status:"정리중",source:"",body:""};
   const cats=[...new Set(notes.map(catOf))].sort();
-  main.innerHTML=`<div class="sheet"><div class="hd"><h1>${isNew?"새 노트":"노트 편집"}</h1></div>
+  main.innerHTML=`<div class="sheet"><div class="hd"><h1>${isNew?"새 노트":"노트 편집"}</h1>${lockCat?`<span class="hint">${esc(startCat.split("/").join(" › "))}에 추가</span>`:""}</div>
   <form class="ed" id="ef" novalidate>
   <label>제목<input id="eT" value="${esc(n.title)}" placeholder="예: Flow Matching의 학습 목표"></label>
   <div class="g4"><label>카테고리<input id="eC" list="cl" value="${esc(n.category)}" placeholder="큰분류/작은분류"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
@@ -352,7 +362,7 @@ function edit(n){
   <div class="acts"><button class="btn pri" type="submit">저장</button><button class="btn" type="button" id="eX">취소</button></div></form></div>`;
   const B=$("#eB"),pv=$("#pv");let t;
   const prev=()=>{pv.innerHTML=renderMd(B.value)||'<p class="hint">본문을 쓰면 여기에 보여요.</p>';decorate(pv)};prev();
-  const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
+  const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category&&!lockCat)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
   B.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(prev,250)});
   B.addEventListener("paste",()=>setTimeout(()=>{applyFM();prev()},0));
   $("#eX").onclick=()=>go(isNew?"notes":n.id);
@@ -373,14 +383,34 @@ function merge(){const m=new Map(base.map(n=>[n.id,n]));for(const [id,p] of Obje
   const k=Object.keys(pending).length;banner(k?`방금 바꾼 노트 ${k}개가 사이트에 반영되는 중이에요. 보통 1~2분 걸려요.`:"")}
 function mark(id,note){pending[id]={note,ts:new Date().toISOString()};LS.set("sn-pending",pending);merge()}
 let busyNow=false;
+async function putNote(v,msg){const path=`notes/${v.id}.md`;const sha=await fileSha(path);
+  const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:msg||((sha?"노트 수정: ":"노트 추가: ")+v.title),content:b64(toMd(v)),branch:CFG.branch,...(sha?{sha}:{})})});
+  if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");mark(v.id,v)}
+const normCat=c=>c.split("/").map(x=>x.trim()).filter(Boolean).join("/");
+function openCat(mode,path){const m=$("#catM");m.dataset.mode=mode;m.dataset.path=path||"";$("#cErr").textContent="";
+  if(mode==="new"){$("#cT").textContent="새 카테고리";$("#cMsg").textContent="카테고리를 정하면 그 카테고리의 새 노트 작성 화면으로 이동해요. 노트를 저장하면 카테고리가 생겨요.";$("#cI").value=F.cat?F.cat+"/":"";$("#cOk").textContent="새 노트 쓰기"}
+  else{const k=notes.filter(n=>catOf(n)===path||catOf(n).startsWith(path+"/")).length;$("#cT").textContent="카테고리 수정";$("#cMsg").textContent=`‘${path}’ 카테고리와 하위 카테고리의 노트 ${k}개가 새 경로로 옮겨져요. 이미 있는 카테고리 이름을 쓰면 그 카테고리와 합쳐져요.`;$("#cI").value=path;$("#cOk").textContent="바꾸기"}
+  m.hidden=false;const i=$("#cI");i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+$("#cX").onclick=()=>{$("#catM").hidden=true};
+$("#catF").onsubmit=async e=>{e.preventDefault();const m=$("#catM"),to=normCat($("#cI").value),err=$("#cErr");
+  if(!to){err.textContent="카테고리 이름을 입력해 주세요.";return}
+  if(m.dataset.mode==="new"){m.hidden=true;newCat=to;go("new");return}
+  const from=m.dataset.path;if(to===from){m.hidden=true;return}
+  if(to.startsWith(from+"/")){err.textContent="자기 하위 카테고리 안으로는 옮길 수 없어요.";return}
+  if(!connected()){m.hidden=true;openSettings("카테고리를 바꾸려면 먼저 GitHub 저장소를 연결해 주세요.");return}
+  const list=notes.filter(n=>catOf(n)===from||catOf(n).startsWith(from+"/"));
+  $("#cOk").disabled=true;let done=0;
+  try{for(const n of list){err.textContent=`옮기는 중… ${done}/${list.length}`;await putNote({...n,category:to+catOf(n).slice(from.length)},`카테고리 변경: ${from} → ${to} (${n.title})`);done++}
+    m.hidden=true;if(F.cat===from||F.cat.startsWith(from+"/"))F.cat=to+F.cat.slice(from.length);toast(`노트 ${done}개의 카테고리를 바꿨어요`);route()}
+  catch(x){err.textContent=`${done}개를 옮긴 뒤 멈췄어요: ${x.message}. 다시 누르면 나머지를 옮겨요.`;route()}
+  finally{$("#cOk").disabled=false}};
+document.addEventListener("click",e=>{const a=e.target.closest("[data-newcat],[data-rencat],[data-catnew]");if(!a)return;e.stopPropagation();
+  if(a.hasAttribute("data-catnew"))openCat("new");else if(a.dataset.rencat)openCat("ren",a.dataset.rencat);else{newCat=a.dataset.newcat;go("new")}},true);
 async function save(n,stay){
   if(!connected()){openSettings("노트를 저장하려면 먼저 GitHub 저장소를 연결해 주세요. 쓰던 내용은 이 화면에 그대로 있어요.");return}
   if(busyNow)return;busyNow=true;toast("GitHub에 저장하는 중…");
   const v={...n};if(stay)v.updated=new Date().toISOString();const path=`notes/${v.id}.md`;
-  try{const sha=await fileSha(path);
-    const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:(sha?"노트 수정: ":"노트 추가: ")+v.title,content:b64(toMd(v)),branch:CFG.branch,...(sha?{sha}:{})})});
-    if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");
-    mark(v.id,v);toast(stay?"상태를 바꿨어요":"저장했어요");if(stay)route();else go(v.id)}
+  try{await putNote(v);toast(stay?"상태를 바꿨어요":"저장했어요");if(stay)route();else go(v.id)}
   catch(e){toast("저장하지 못했어요: "+e.message)}finally{busyNow=false}}
 async function remove(id){
   if(!connected()){openSettings("노트를 삭제하려면 먼저 GitHub 저장소를 연결해 주세요.");return}
@@ -543,13 +573,13 @@ function buildLatex(root,compact){
 function latexPage(){main.innerHTML=`<div class="sheet"><div class="hd"><h1>수식 가이드</h1><button class="btn" data-panel>옆에 띄우기</button></div><div class="lxFull"></div></div>`;buildLatex(main.querySelector(".lxFull"),false)}
 function setPanel(open){const p=$("#lxPanel");if(open&&!p.dataset.built){buildLatex($("#lxPB"),true);p.dataset.built="1"}
   p.hidden=!open;document.body.classList.toggle("lxopen",open);$("#lxToggle").setAttribute("aria-pressed",String(open));
-  try{localStorage.setItem("lxOpen",open?"1":"")}catch(e){}}
+  try{localStorage.setItem("lxOpen",open?"1":"")}catch(e){}if(typeof autoSide==="function")autoSide()}
 
 function route(){
   if(!ready)return;const h=decodeURIComponent(location.hash.slice(1));
   document.body.classList.toggle("editing",h==="new"||h.startsWith("edit-"));
   if(h==="latex")latexPage();else if(h==="new")edit(null);else if(h.startsWith("edit-")&&find(h.slice(5)))edit(find(h.slice(5)));else if(find(h))view(find(h));else home();
-  renderSide();if(!h.startsWith("n-")||!find(h))window.scrollTo(0,0);else window.scrollTo(0,0)}
+  renderSide();if(typeof autoSide==="function")autoSide();if(!h.startsWith("n-")||!find(h))window.scrollTo(0,0);else window.scrollTo(0,0)}
 
 document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data-tag],[data-status],[data-all]");if(!b)return;
   if(b.hasAttribute("data-all")){F.cat=F.tag=F.status=F.q="";$("#q").value=""}
@@ -557,8 +587,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data
   if(matchMedia("(max-width:860px)").matches&&b.closest("#side"))$("#side").open=false;go("notes")});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim();const h=location.hash.slice(1);if(h&&h!=="notes")go("notes");else{home();renderSide()}});
 $("#newBtn").onclick=()=>go("new");
-function setSide(off){document.body.classList.toggle("sideoff",off);$("#sideBtn").setAttribute("aria-pressed",String(!off));LS.set("sn-sideoff",off)}
-$("#sideBtn").onclick=()=>{if(matchMedia("(max-width:860px)").matches){const d=$("#side");d.open=!d.open;if(d.open)d.scrollIntoView({block:"nearest"})}else setSide(!document.body.classList.contains("sideoff"))};
+function setSide(off,save=true){document.body.classList.toggle("sideoff",off);$("#sideBtn").setAttribute("aria-pressed",String(!off));if(save)LS.set("sn-sideoff",off)}
+let autoHid=false;
+function autoSide(){const want=!$("#lxPanel").hidden&&document.body.classList.contains("editing")&&matchMedia("(min-width:1100px)").matches;
+  if(want&&!autoHid&&!document.body.classList.contains("sideoff")){autoHid=true;setSide(true,false)}
+  else if(!want&&autoHid){autoHid=false;setSide(!!LS.get("sn-sideoff",false),false)}}
+$("#sideBtn").onclick=()=>{if(matchMedia("(max-width:860px)").matches){const d=$("#side");d.open=!d.open;if(d.open)d.scrollIntoView({block:"nearest"})}else{autoHid=false;setSide(!document.body.classList.contains("sideoff"))}};
 setSide(!!LS.get("sn-sideoff",false));
 $("#lxToggle").onclick=()=>setPanel($("#lxPanel").hidden);
 $("#lxClose").onclick=()=>setPanel(false);
@@ -568,7 +602,7 @@ try{if(localStorage.getItem("lxOpen"))setPanel(true)}catch(e){}
 $("#copyPrompt").onclick=()=>copy(PROMPT,"정리 프롬프트를 복사했어요. Claude 대화에 붙여 넣으세요.");
 addEventListener("hashchange",route);
 const mq=matchMedia("(max-width:860px)");const syncSide=()=>{$("#side").open=!mq.matches};syncSide();mq.addEventListener("change",syncSide);
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="Escape"&&!$("#catM").hidden)$("#catM").hidden=true;if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
 
 (async()=>{
   try{const r=await fetch("notes.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);

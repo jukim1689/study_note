@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공부 노트</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* VOICE: 조용하고 정확한 연구 노트.
+   IDEA: 연구실 모눈 노트 — 종이 위에 만년필 잉크로 정리, 복습할 곳엔 형광펜.
+   PICTURE: 노트 목록과 펼친 노트 자체가 화면의 주인공.
+   COLOUR and TYPE: 흰 종이, 먹색 잉크, 만년필 블루, 형광 노랑 / Noto Serif KR 제목 + IBM Plex Sans KR 본문.
+   LAYOUT: 왼쪽 분류 사이드바, 오른쪽 모눈 종이 시트; 좁으면 접히는 분류 패널. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f1,#101215);--paper:light-dark(#ffffff,#171a1f);--ink:light-dark(#16181d,#e8e9ed);--mut:light-dark(#5b616c,#9ba1ac);--line:light-dark(#e2e3de,#2a2e35);--grid:light-dark(#eef1f6,#1c2026);--blue:light-dark(#1f3fbf,#93a8ff);--blue2:light-dark(#e9edfb,#1d2440);--hl:light-dark(#fff0a0,#5b4c10);--ok:light-dark(#1b7547,#74d6a1);--red:light-dark(#b3261e,#ff8a80);--code:light-dark(#f6f7f9,#0f1114)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1,h2,h3{font-family:"Noto Serif KR",serif;line-height:1.25;text-wrap:balance}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px max(3vw,14px);background:var(--paper);border-bottom:1px solid var(--line)}
+.brand{font:700 21px "Noto Serif KR",serif;color:var(--ink);text-decoration:none;margin-right:6px;white-space:nowrap}
+.brand::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--blue);margin-right:8px;vertical-align:1px}
+#q{flex:1 1 220px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--paper);white-space:nowrap;font-weight:500}
+.btn:hover{border-color:var(--mut)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.pri{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0d1020)}
+.pri:hover{filter:brightness(1.08)}
+.danger{color:var(--red)}
+#ghBtn.on{color:var(--ok);border-color:currentColor}
+.banner{margin:0;padding:10px max(3vw,14px);background:var(--hl);font-size:14px}
+</style>
+<header class="top">
+  <a class="brand" href="#notes">공부 노트</a>
+  <input id="q" type="search" placeholder="제목·내용·태그 검색" aria-label="검색">
+  <button class="btn" id="lxToggle" aria-pressed="false" title="수식 가이드를 옆에 띄우기">수식 가이드</button>
+  <button class="btn" id="copyPrompt" title="Claude에게 대화를 노트로 정리해 달라고 할 때 쓰는 프롬프트">정리 프롬프트 복사</button>
+  <button class="btn" id="ghBtn">GitHub 연결</button>
+  <button class="btn pri" id="newBtn">새 노트</button>
+</header>
+<p id="banner" class="banner" hidden></p>
+
+<style>
+.wrap{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;max-width:1280px;margin:0 auto;padding:24px max(3vw,14px) 64px}
+.side summary{display:none}
+.side h4{margin:18px 0 6px;font-size:13px;color:var(--mut);font-weight:600}
+.side h4:first-child{margin-top:0}
+.side ul{list-style:none;margin:0;padding:0}
+.side ul ul{padding-left:14px;border-left:1px solid var(--line);margin-left:10px}
+.f{display:flex;justify-content:space-between;gap:8px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px}
+.f:hover{background:var(--paper)}
+.f.on{background:var(--blue2);color:var(--blue);font-weight:600}
+.f span{color:var(--mut);font-size:13px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-flex;align-items:center;min-height:30px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);background:var(--paper);font-size:13px;color:var(--mut);white-space:nowrap}
+button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
+.st{display:inline-block;padding:1px 9px;border-radius:5px;font-size:13px;font-weight:500;white-space:nowrap}
+.st-복습필요{background:var(--hl)}
+.st-이해함{color:var(--ok);box-shadow:inset 0 0 0 1px currentColor}
+.st-정리중{color:var(--mut);box-shadow:inset 0 0 0 1px var(--line)}
+@media(max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:14px}
+  .side{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:0 14px}
+  .side summary{display:block;min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
+  .side[open]{padding-bottom:14px}
+}
+</style>
+<div class="wrap">
+<details class="side" id="side" open><summary>분류 · 태그 · 상태</summary><div id="sideIn"></div></details>
+
+<style>
+.sheet{background-color:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;border:1px solid var(--line);border-radius:14px;padding:clamp(20px,3.5vw,44px);box-shadow:0 1px 0 var(--line),0 14px 30px -24px rgba(0,0,0,.35)}
+.loading{color:var(--mut)}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.hd h1{margin:0;font-size:clamp(28px,4vw,40px)}
+.stats{display:flex;gap:28px;flex-wrap:wrap;margin:0 0 22px}
+.stats div{font-size:13px;color:var(--mut)}
+.stats b{display:block;font:700 30px/1.1 "Noto Serif KR",serif;color:var(--ink)}
+.stats .r b{background:linear-gradient(transparent 55%,var(--hl) 55%);display:inline-block}
+.list{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:16px 4px;border-bottom:1px solid var(--line);text-decoration:none;color:inherit;background:var(--paper)}
+.row:hover .tt{color:var(--blue)}
+.tt{font:600 19px/1.35 "Noto Serif KR",serif}
+.sm{grid-column:1/-1;color:var(--mut);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--mut)}
+.dt{white-space:nowrap;font-size:13px;color:var(--mut);text-align:right}
+.empty{padding:40px 8px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font:600 20px "Noto Serif KR",serif;margin-bottom:6px}
+.queue{background:var(--paper);border:1px dashed var(--mut);border-radius:10px;padding:12px 16px;margin-bottom:22px}
+.queue h3{margin:0 0 6px;font-size:16px}
+.queue a{color:var(--ink);margin-right:14px;white-space:nowrap;text-decoration-color:var(--hl);text-decoration-thickness:6px;text-underline-offset:-2px}
+</style>
+<main id="main"><div class="sheet"><p class="loading">노트를 불러오는 중…</p></div></main>
+</div>
+
+<style>
+.crumb{font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px}
+.crumb button{border:0;background:none;padding:0;color:var(--blue);font-size:14px}
+.nt{margin:6px 0 12px;font-size:clamp(28px,4.4vw,44px);line-height:1.12}
+.meta{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font-size:14px;color:var(--mut);padding-bottom:16px;border-bottom:1px solid var(--line)}
+.meta select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:0 8px;font-size:14px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.acts .btn{height:40px;font-size:14px}
+.toc{float:right;width:220px;margin:4px 0 16px 24px;padding:12px 14px;border-left:3px solid var(--blue);background:var(--paper);font-size:14px}
+.toc b{display:block;margin-bottom:4px}
+.toc button{display:block;border:0;background:none;padding:3px 0;text-align:left;color:var(--mut);font-size:14px}
+.toc button:hover{color:var(--blue)}.toc .h3{padding-left:12px}
+@media(max-width:1000px){.toc{float:none;width:auto;margin:16px 0}}
+.prose{max-width:72ch;font-size:17px}
+.prose h2{font-size:24px;margin:34px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.prose h3{font-size:19px;margin:24px 0 8px}
+.prose p,.prose li{background:var(--paper)}
+.prose a{color:var(--blue)}
+.prose blockquote{margin:14px 0;padding:6px 16px;border-left:3px solid var(--line);color:var(--mut)}
+.prose table{border-collapse:collapse;display:block;overflow-x:auto;font-size:15px}
+.prose th,.prose td{border:1px solid var(--line);padding:6px 10px;background:var(--paper)}
+.prose :not(pre)>code{font:14px "JetBrains Mono",monospace;background:var(--code);padding:1px 5px;border-radius:4px}
+.prose .katex-display{overflow-x:auto;overflow-y:hidden;padding:8px 0;background:var(--paper)}
+.cb{position:relative;margin:16px 0}
+.cb pre{margin:0;padding:16px;background:var(--code);border:1px solid var(--line);border-radius:10px;font:14px/1.6 "JetBrains Mono",monospace}
+.cb .cp{position:absolute;top:8px;right:8px;height:32px;padding:0 10px;border-radius:7px;border:1px solid var(--line);background:var(--paper);font-size:13px}
+.hljs-keyword,.hljs-built_in{color:light-dark(#7c3aed,#c4a5ff)}.hljs-string{color:light-dark(#0f766e,#7fd8c8)}.hljs-comment{color:var(--mut);font-style:italic}.hljs-number,.hljs-literal{color:light-dark(#b45309,#f5b56b)}.hljs-title,.hljs-function{color:var(--blue)}
+.wl{color:var(--blue);text-decoration:none;border-bottom:1px solid currentColor}
+.wl.miss{color:var(--mut);border-bottom-style:dashed}
+.back{margin-top:40px;padding-top:16px;border-top:2px solid var(--ink)}
+.back h3{margin:0 0 8px;font-size:16px}
+.back a{display:inline-block;margin:0 14px 6px 0;color:var(--blue)}
+</style>
+
+<style>
+.ed{display:grid;gap:14px}
+.ed label{display:grid;gap:4px;font-size:14px;font-weight:500}
+.ed input,.ed select,.ed textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px;font-weight:400}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1000px){.split{grid-template-columns:minmax(0,1fr)}}
+.ed textarea{min-height:480px;font:14px/1.6 "JetBrains Mono",monospace;resize:vertical}
+.pv{border:1px solid var(--line);border-radius:10px;padding:4px 18px;background:var(--paper);max-height:620px;overflow:auto}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.err{color:var(--red);font-size:14px;margin:0}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.4);padding:16px}
+.modal[hidden]{display:none}
+.box{background:var(--paper);border-radius:14px;padding:22px;max-width:420px;width:100%}
+.box h3{margin:0 0 8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;transition:.2s;pointer-events:none;z-index:30}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+<style>
+.lx-intro{max-width:72ch;color:var(--mut);margin:0 0 18px}
+.lx-intro code,.lx-tip code{font:14px "JetBrains Mono",monospace;background:var(--code);padding:1px 5px;border-radius:4px;color:var(--ink)}
+.lx-play{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:8px}
+.lx-play textarea{width:100%;min-height:120px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font:15px/1.5 "JetBrains Mono",monospace;resize:vertical}
+.lx-out{display:grid;place-items:center;min-height:120px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);overflow-x:auto;font-size:18px}
+@media(max-width:700px){.lx-play{grid-template-columns:minmax(0,1fr)}}
+.lx-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 8px}
+.lx-tools input{flex:1 1 220px;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px}
+.lx-nav{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.lx-nav button{flex:none}
+.lx-sec h2{font-size:22px;margin:30px 0 2px}
+.lx-sec>p{margin:0 0 8px;color:var(--mut);font-size:15px}
+.lx-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(0,1.4fr) minmax(0,1.1fr) auto;gap:8px 14px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line);background:var(--paper)}
+.lx-r{overflow-x:auto;overflow-y:hidden;font-size:17px;padding:2px 0}
+.lx-c{font:14px/1.5 "JetBrains Mono",monospace;overflow-wrap:anywhere;color:var(--blue)}
+.lx-d{font-size:14px;color:var(--mut)}
+.lx-b{display:flex;gap:6px}.lx-b .btn{height:36px;padding:0 10px;font-size:13px}
+@media(max-width:760px){.lx-row{grid-template-columns:minmax(0,1fr) auto}.lx-r{grid-column:1/-1}.lx-c{grid-column:1}.lx-b{grid-column:2;grid-row:2}.lx-d{grid-column:1/-1}}
+.lx-row[hidden],.lx-sec[hidden]{display:none}
+.lx-ins{display:none!important}body.editing .lx-ins{display:inline-flex!important}
+.linkb{border:0;background:none;padding:0;color:var(--blue);text-decoration:underline;font-size:inherit}
+.lxp{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);z-index:15;background:var(--bg);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-12px 0 30px -20px rgba(0,0,0,.45)}
+.lxp[hidden]{display:none}
+.lxp-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--paper)}
+.lxp-h b{flex:1;font:700 18px "Noto Serif KR",serif}.lxp-h .btn{height:38px;font-size:14px}
+.lxp-b{flex:1;overflow-y:auto;padding:14px;overscroll-behavior:contain}
+.compact .lx-intro{font-size:14px;margin-bottom:10px}
+.compact .lx-play{grid-template-columns:minmax(0,1fr)}.compact .lx-play textarea,.compact .lx-out{min-height:84px}
+.compact .lx-stick{position:sticky;top:-14px;z-index:1;background:var(--bg);margin:0 -14px;padding:0 14px}
+.compact .lx-tools{margin:12px 0 4px}
+.compact .lx-row{grid-template-columns:minmax(0,1fr) auto}.compact .lx-r{grid-column:1/-1}.compact .lx-c{grid-column:1}.compact .lx-b{grid-column:2;grid-row:2}.compact .lx-d{grid-column:1/-1}
+.compact .lx-sec h2{font-size:18px;margin-top:22px}
+@media(min-width:1100px){body.lxopen .wrap{margin:0 440px 0 0;max-width:none}body.lxopen .top{padding-right:calc(440px + 14px)}body.lxopen.editing .wrap{grid-template-columns:minmax(0,1fr)}body.lxopen.editing #side{display:none}}
+@media(max-width:1099px){.lxp{top:auto;height:55vh;width:100%;border-left:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0}body.lxopen .wrap{padding-bottom:58vh}}
+.lx-tip{background:var(--paper);border:1px dashed var(--mut);border-radius:10px;padding:12px 16px;margin-top:12px;font-size:15px}
+.lx-tip li{margin:4px 0}
+</style>
+<div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><h3 id="mT"></h3><p id="mB" class="hint"></p><div class="acts"><button class="btn" id="mNo">취소</button><button class="btn pri" id="mYes">확인</button></div></div></div>
+<div id="toast" class="toast" role="status"></div>
+<div id="setM" class="modal" hidden><form class="box ed" id="setF" style="max-width:500px" novalidate><h3>GitHub 저장소 연결</h3><p class="hint" id="setMsg"></p>
+<div class="g4"><label>사용자 이름<input id="sO" autocomplete="off"></label><label>저장소 이름<input id="sR" autocomplete="off"></label></div>
+<label>브랜치<input id="sB" autocomplete="off"></label>
+<label>토큰<input id="sT" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+<p class="hint">토큰은 이 브라우저에만 저장돼요. GitHub → Settings → Developer settings → Fine-grained tokens에서 이 저장소 하나만 고르고, 권한은 <b>Contents: Read and write</b> 하나만 주세요.</p>
+<p class="err" id="setErr"></p>
+<div class="acts"><button class="btn pri" type="submit">연결</button><button class="btn" type="button" id="setX">닫기</button><button class="btn danger" type="button" id="setOut">연결 해제</button></div></form></div>
+<aside id="lxPanel" class="lxp" hidden aria-label="수식 가이드"><div class="lxp-h"><b>수식 가이드</b><a class="btn" href="#latex" id="lxBig">크게 보기</a><button class="btn" id="lxClose" aria-label="닫기">닫기</button></div><div class="lxp-b compact" id="lxPB"></div></aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script>
+{
+const PROMPT=`이번 대화에서 공부한 내용을 아래 형식의 마크다운 노트로 정리해줘.
+개념이 여러 개면 노트를 나눠서 각각 코드블록 하나에 담아줘.
+수식은 $...$ / $$...$$, 다른 노트 참조는 [[노트 제목]] 형식으로 써줘.
+
+---
+title:
+category: 큰분류/작은분류
+tags: [태그1, 태그2]
+status: 정리중
+source: Claude 대화 (${new Date().toLocaleDateString('ko-KR')})
+---
+
+## 한 줄 요약
+
+## 핵심 내용
+
+## 직관적 이해
+
+## 헷갈렸던 점
+
+## 예제 코드
+
+## 더 볼 것`;
+const STATUSES=["정리중","복습필요","이해함"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const main=$("#main"),sideIn=$("#sideIn");
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function detect(){const h=location.hostname,m=/^([^.]+)\.github\.io$/i.exec(h);if(!m)return{owner:"",repo:""};const seg=location.pathname.split("/").filter(Boolean)[0];return{owner:m[1],repo:seg||h}}
+let CFG={branch:"main",token:"",...detect(),...LS.get("sn-gh",{})};
+let pending=LS.get("sn-pending",{}),base=[],notes=[],ready=false;
+const F={q:"",cat:"",tag:"",status:""};
+
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)};
+const banner=t=>{const b=$("#banner");b.hidden=!t;b.textContent=t||""};
+const fmtD=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleDateString("ko-KR",{year:"numeric",month:"short",day:"numeric"})};
+const find=id=>notes.find(n=>n.id===id);
+const byTitle=t=>{t=t.trim().toLowerCase();return notes.find(n=>(n.title||"").trim().toLowerCase()===t)};
+const catOf=n=>(n.category||"미분류").split("/").map(s=>s.trim()).filter(Boolean).join("/")||"미분류";
+const sorted=()=>[...notes].sort((a,b)=>String(b.updated).localeCompare(String(a.updated)));
+const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
+function confirmBox(t,b){return new Promise(r=>{const m=$("#modal");$("#mT").textContent=t;$("#mB").textContent=b;m.hidden=false;$("#mYes").focus();const done=v=>{m.hidden=true;$("#mYes").onclick=$("#mNo").onclick=null;r(v)};$("#mYes").onclick=()=>done(true);$("#mNo").onclick=()=>done(false)})}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast("복사하지 못했어요. 브라우저 권한을 확인해 주세요.")}}
+
+function summary(n){const ls=(n.body||"").split("\n");let i=ls.findIndex(l=>/^#+.*요약/.test(l));let pick=null;
+  for(let j=i<0?0:i+1;j<ls.length;j++){const l=ls[j].trim();if(!l||l.startsWith("```"))continue;if(l.startsWith("#")){if(i>=0)break;continue}pick=l;break}
+  return (pick||"").replace(/\$\$?([^$]*)\$\$?/g,"$1").replace(/[*_`#>\[\]]/g,"").replace(/\\[a-zA-Z]+/g,"").slice(0,160)}
+function match(n){
+  if(F.cat){const c=catOf(n);if(c!==F.cat&&!c.startsWith(F.cat+"/"))return false}
+  if(F.tag&&!(n.tags||[]).includes(F.tag))return false;
+  if(F.status&&n.status!==F.status)return false;
+  if(F.q){const q=F.q.toLowerCase();return [n.title,n.body,n.category,(n.tags||[]).join(" ")].join(" ").toLowerCase().includes(q)}
+  return true}
+
+function renderMd(src){
+  const math=[],K=(t,d)=>{try{return window.katex?katex.renderToString(t,{displayMode:d,throwOnError:false}):esc(t)}catch(e){return esc(t)}};
+  const parts=String(src||"").split(/(```[\s\S]*?```|`[^`\n]*`)/g);
+  for(let i=0;i<parts.length;i+=2){parts[i]=parts[i]
+    .replace(/\\\$/g,"QQDOLLARQQ")
+    .replace(/\$\$([\s\S]+?)\$\$/g,(m,t)=>{math.push(K(t,true));return "\n\nQQMATH"+(math.length-1)+"QQ\n\n"})
+    .replace(/\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g,(m,t)=>{math.push(K(t,false));return "QQMATH"+(math.length-1)+"QQ"})
+    .replace(/\[\[([^\]\n]+)\]\]/g,(m,t)=>{const n=byTitle(t);return n?`<a class="wl" href="#${esc(n.id)}">${esc(t.trim())}</a>`:`<span class="wl miss" title="아직 없는 노트">${esc(t.trim())}</span>`})}
+  if(!window.marked||!window.DOMPurify)return "<pre>"+esc(src)+"</pre>";
+  let html=DOMPurify.sanitize(marked.parse(parts.join(""),{gfm:true,breaks:true}));
+  return html.replace(/QQMATH(\d+)QQ/g,(m,i)=>math[+i]||"").replace(/QQDOLLARQQ/g,"$")}
+function decorate(el){
+  el.querySelectorAll("pre").forEach(p=>{const w=document.createElement("div");w.className="cb";p.replaceWith(w);w.append(p);
+    const b=document.createElement("button");b.className="cp";b.type="button";b.textContent="복사";b.onclick=()=>copy(p.innerText,"코드를 복사했어요");w.append(b);
+    const c=p.querySelector("code");if(c&&window.hljs){try{hljs.highlightElement(c)}catch(e){}}})}
+
+function renderSide(){
+  const root={c:{}};for(const n of notes){let node=root,path="";for(const p of catOf(n).split("/")){path=path?path+"/"+p:p;node.c[p]=node.c[p]||{c:{},n:0,path};node=node.c[p];node.n++}}
+  const tree=node=>`<ul>${Object.keys(node.c).sort().map(k=>{const x=node.c[k];return `<li><button class="f ${F.cat===x.path?"on":""}" data-cat="${esc(x.path)}">${esc(k)}<span>${x.n}</span></button>${Object.keys(x.c).length?tree(x):""}</li>`}).join("")}</ul>`;
+  const tc={};notes.forEach(n=>(n.tags||[]).forEach(t=>tc[t]=(tc[t]||0)+1));
+  const sc=s=>notes.filter(n=>n.status===s).length;
+  sideIn.innerHTML=`<h4>상태</h4><ul><li><button class="f ${!F.status&&!F.cat&&!F.tag?"on":""}" data-all>전체 노트<span>${notes.length}</span></button></li>${STATUSES.map(s=>`<li><button class="f ${F.status===s?"on":""}" data-status="${s}">${s}<span>${sc(s)}</span></button></li>`).join("")}</ul>
+  <h4>카테고리</h4>${notes.length?tree(root):'<p class="hint">아직 없어요</p>'}
+  <h4>태그</h4><div class="tags">${Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>`<button class="tag ${F.tag===t?"on":""}" data-tag="${esc(t)}">#${esc(t)} ${tc[t]}</button>`).join("")||'<p class="hint">아직 없어요</p>'}</div>`}
+
+function home(){
+  const list=sorted().filter(match),filtered=F.q||F.cat||F.tag||F.status;
+  const title=F.cat?F.cat.split("/").join(" › "):F.tag?"#"+F.tag:F.status?F.status:F.q?"검색 결과":"모든 노트";
+  const week=Date.now()-7*864e5,rev=notes.filter(n=>n.status==="복습필요").sort((a,b)=>String(a.updated).localeCompare(String(b.updated)));
+  main.innerHTML=`<div class="sheet"><div class="hd"><h1>${esc(title)}</h1>${filtered?`<button class="btn" data-all>필터 지우기</button>`:""}</div>
+  ${filtered?`<p class="hint" style="margin:-8px 0 16px">${list.length}개 노트${F.q?` · “${esc(F.q)}” 검색`:""}</p>`:`<div class="stats"><div><b>${notes.length}</b>전체 노트</div><div><b>+${notes.filter(n=>new Date(n.created)>week).length}</b>최근 7일</div><div class="r"><b>${rev.length}</b>복습 필요</div><div><b>${new Set(notes.map(catOf)).size}</b>카테고리</div></div>
+  ${rev.length?`<div class="queue"><h3>복습할 노트</h3>${rev.slice(0,4).map(n=>`<a href="#${esc(n.id)}">${esc(n.title)}</a>`).join("")}</div>`:""}`}
+  ${list.length?`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${esc(catOf(n).split("/").join(" › "))}${(n.tags||[]).map(t=>` · #${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`
+  :`<div class="empty"><b>${notes.length?"조건에 맞는 노트가 없어요":"아직 노트가 없어요"}</b>${notes.length?"검색어나 필터를 바꿔 보세요.":"Claude와 공부한 뒤 ‘정리 프롬프트 복사’로 정리를 받아 ‘새 노트’에 붙여 넣어 보세요."}</div>`}</div>`}
+
+function view(n){
+  const backs=notes.filter(x=>x.id!==n.id&&(x.body||"").includes("[["+n.title+"]]"));
+  const cat=catOf(n).split("/");
+  main.innerHTML=`<article class="sheet"><nav class="crumb">${cat.map((c,i)=>`${i?"›":""}<button data-cat="${esc(cat.slice(0,i+1).join("/"))}">${esc(c)}</button>`).join("")}</nav>
+  <h1 class="nt">${esc(n.title)}</h1>
+  <div class="meta"><select id="stSel" aria-label="상태">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select>
+  <span class="tags">${(n.tags||[]).map(t=>`<button class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</span>
+  <span>작성 ${fmtD(n.created)}${n.updated!==n.created?` · 수정 ${fmtD(n.updated)}`:""}</span>${n.source?`<span>출처: ${esc(n.source)}</span>`:""}</div>
+  <div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#edit-${esc(n.id)}">편집</a><button class="btn" id="cpMd">마크다운 복사</button><button class="btn danger" id="del">삭제</button></div>
+  <div id="toc"></div><div class="prose" id="prose">${renderMd(n.body)}</div>
+  <section class="back"><h3>이 노트를 참조하는 노트</h3>${backs.length?backs.map(b=>`<a href="#${esc(b.id)}">${esc(b.title)}</a>`).join(""):'<p class="hint">아직 없어요. 다른 노트에서 [['+esc(n.title)+']] 처럼 쓰면 여기에 나타나요.</p>'}</section></article>`;
+  const pr=$("#prose");decorate(pr);
+  const hs=[...pr.querySelectorAll("h2,h3")];
+  if(hs.length>2){$("#toc").innerHTML=`<nav class="toc"><b>목차</b>${hs.map((h,i)=>`<button class="${h.tagName.toLowerCase()}" data-toc="${i}">${esc(h.textContent)}</button>`).join("")}</nav>`;
+    $("#toc").onclick=e=>{const b=e.target.closest("[data-toc]");if(b)hs[+b.dataset.toc].scrollIntoView({behavior:"smooth",block:"start"})}}
+  $("#stSel").onchange=e=>save({...n,status:e.target.value},true);
+  $("#cpMd").onclick=()=>copy(toMd(n),"마크다운을 복사했어요");
+  $("#del").onclick=async()=>{if(await confirmBox("노트를 삭제할까요?",`“${n.title}” 노트가 삭제돼요. 되돌릴 수 없어요.`))remove(n.id)}}
+
+const toMd=n=>`---\ntitle: ${n.title}\ncategory: ${n.category||""}\ntags: [${(n.tags||[]).join(", ")}]\nstatus: ${n.status}\nsource: ${n.source||""}\ncreated: ${n.created||""}\nupdated: ${n.updated||""}\n---\n\n${n.body||""}\n`;
+function parseFM(text){
+  const m=/^\s*---\s*\n([\s\S]*?)\n---\s*\n?/.exec(text);if(!m)return null;const o={};
+  m[1].split("\n").forEach(l=>{const k=/^(\w+)\s*:\s*(.*)$/.exec(l.trim());if(k)o[k[1].toLowerCase()]=k[2].trim().replace(/^(["'])(.*)\1$/,"$2")});
+  if(o.tags)o.tags=o.tags.replace(/^\[|\]$/g,"").split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean);
+  o.body=text.slice(m[0].length).replace(/^\s+/,"");return o}
+
+function edit(n){
+  const isNew=!n;n=n||{title:"",category:F.cat||"",tags:F.tag?[F.tag]:[],status:"정리중",source:"",body:""};
+  const cats=[...new Set(notes.map(catOf))].sort();
+  main.innerHTML=`<div class="sheet"><div class="hd"><h1>${isNew?"새 노트":"노트 편집"}</h1></div>
+  <form class="ed" id="ef" novalidate>
+  <label>제목<input id="eT" value="${esc(n.title)}" placeholder="예: Flow Matching의 학습 목표"></label>
+  <div class="g4"><label>카테고리<input id="eC" list="cl" value="${esc(n.category)}" placeholder="큰분류/작은분류"><datalist id="cl">${cats.map(c=>`<option value="${esc(c)}">`).join("")}</datalist></label>
+  <label>태그 (쉼표로 구분)<input id="eG" value="${esc((n.tags||[]).join(", "))}" placeholder="ODE, 생성모델"></label>
+  <label>상태<select id="eS">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select></label>
+  <label>출처<input id="eR" value="${esc(n.source)}" placeholder="Claude 대화 (날짜)"></label></div>
+  <p class="hint">Claude가 정리한 마크다운을 본문에 그대로 붙여 넣으면 맨 위 --- 사이의 제목·카테고리·태그·상태가 자동으로 채워져요. 수식은 $…$ (<button type="button" class="linkb" data-panel>수식 가이드 열기</button>), 노트 링크는 [[제목]].</p>
+  <div class="split"><label>본문 (마크다운)<textarea id="eB" spellcheck="false">${esc(n.body)}</textarea></label><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
+  <p class="err" id="eE"></p>
+  <div class="acts"><button class="btn pri" type="submit">저장</button><button class="btn" type="button" id="eX">취소</button></div></form></div>`;
+  const B=$("#eB"),pv=$("#pv");let t;
+  const prev=()=>{pv.innerHTML=renderMd(B.value)||'<p class="hint">본문을 쓰면 여기에 보여요.</p>';decorate(pv)};prev();
+  const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
+  B.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(prev,250)});
+  B.addEventListener("paste",()=>setTimeout(()=>{applyFM();prev()},0));
+  $("#eX").onclick=()=>go(isNew?"notes":n.id);
+  $("#ef").onsubmit=e=>{e.preventDefault();applyFM();
+    const title=$("#eT").value.trim();if(!title){$("#eE").textContent="제목을 입력해 주세요.";$("#eT").focus();return}
+    const dup=notes.find(x=>x.id!==n.id&&x.title.trim().toLowerCase()===title.toLowerCase());if(dup){$("#eE").textContent="같은 제목의 노트가 이미 있어요. [[링크]]가 헷갈리지 않도록 제목을 바꿔 주세요.";return}
+    const now=new Date().toISOString();
+    save({...n,id:n.id||"n-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,category:$("#eC").value.trim().replace(/\s*\/\s*/g,"/"),tags:$("#eG").value.split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean),status:$("#eS").value,source:$("#eR").value.trim(),body:B.value,created:n.created||now,updated:now})}}
+
+const connected=()=>!!(CFG.token&&CFG.owner&&CFG.repo);
+async function gh(path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(CFG.owner)}/${encodeURIComponent(CFG.repo)}${path}`,{...opt,cache:"no-store",headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+CFG.token,"X-GitHub-Api-Version":"2022-11-28"}});
+  if(!r.ok&&r.status!==404){let m="HTTP "+r.status;try{m+=" · "+(await r.json()).message}catch(e){}if(r.status===401)m="토큰이 올바르지 않거나 만료됐어요";if(r.status===403)m="토큰에 이 저장소의 Contents 쓰기 권한이 없어요";throw new Error(m)}
+  return r}
+const b64=t=>{const b=new TextEncoder().encode(t);let o="";for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(o)};
+async function fileSha(path){const r=await gh(`/contents/${path}?ref=${encodeURIComponent(CFG.branch)}`);if(r.status===404)return null;return (await r.json()).sha}
+function merge(){const m=new Map(base.map(n=>[n.id,n]));for(const [id,p] of Object.entries(pending)){if(p.note)m.set(id,p.note);else m.delete(id)}notes=[...m.values()];
+  const k=Object.keys(pending).length;banner(k?`방금 바꾼 노트 ${k}개가 사이트에 반영되는 중이에요. 보통 1~2분 걸려요.`:"")}
+function mark(id,note){pending[id]={note,ts:new Date().toISOString()};LS.set("sn-pending",pending);merge()}
+let busyNow=false;
+async function save(n,stay){
+  if(!connected()){openSettings("노트를 저장하려면 먼저 GitHub 저장소를 연결해 주세요. 쓰던 내용은 이 화면에 그대로 있어요.");return}
+  if(busyNow)return;busyNow=true;toast("GitHub에 저장하는 중…");
+  const v={...n};if(stay)v.updated=new Date().toISOString();const path=`notes/${v.id}.md`;
+  try{const sha=await fileSha(path);
+    const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:(sha?"노트 수정: ":"노트 추가: ")+v.title,content:b64(toMd(v)),branch:CFG.branch,...(sha?{sha}:{})})});
+    if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");
+    mark(v.id,v);toast(stay?"상태를 바꿨어요":"저장했어요");if(stay)route();else go(v.id)}
+  catch(e){toast("저장하지 못했어요: "+e.message)}finally{busyNow=false}}
+async function remove(id){
+  if(!connected()){openSettings("노트를 삭제하려면 먼저 GitHub 저장소를 연결해 주세요.");return}
+  const n=find(id),path=`notes/${id}.md`;
+  try{const sha=await fileSha(path);
+    if(sha){await gh(`/contents/${path}`,{method:"DELETE",body:JSON.stringify({message:"노트 삭제: "+(n?n.title:id),sha,branch:CFG.branch})})}
+    mark(id,null);toast("삭제했어요");go("notes")}
+  catch(e){toast("삭제하지 못했어요: "+e.message)}}
+function updConn(){const b=$("#ghBtn");b.textContent=connected()?"GitHub 연결됨":"GitHub 연결";b.classList.toggle("on",connected())}
+function openSettings(msg){$("#setMsg").textContent=msg||"사이트에서 노트를 저장·수정·삭제하면 이 저장소의 notes 폴더에 커밋돼요.";$("#setErr").textContent="";
+  $("#sO").value=CFG.owner;$("#sR").value=CFG.repo;$("#sB").value=CFG.branch||"main";$("#sT").value=CFG.token;$("#setOut").hidden=!connected();$("#setM").hidden=false;$("#sT").focus()}
+$("#ghBtn").onclick=()=>openSettings();
+$("#setX").onclick=()=>{$("#setM").hidden=true};
+$("#setOut").onclick=()=>{CFG.token="";LS.set("sn-gh",CFG);updConn();$("#setM").hidden=true;toast("연결을 해제했어요")};
+$("#setF").onsubmit=async e=>{e.preventDefault();const err=$("#setErr");
+  const next={owner:$("#sO").value.trim(),repo:$("#sR").value.trim(),branch:$("#sB").value.trim()||"main",token:$("#sT").value.trim()};
+  if(!next.owner||!next.repo||!next.token){err.textContent="사용자 이름, 저장소 이름, 토큰을 모두 입력해 주세요.";return}
+  const old=CFG;CFG=next;err.textContent="확인하는 중…";
+  try{const r=await gh("");if(r.status===404)throw new Error("저장소를 찾지 못했어요. 이름과 토큰의 저장소 선택을 확인해 주세요.");
+    LS.set("sn-gh",CFG);updConn();$("#setM").hidden=true;toast("GitHub 저장소를 연결했어요")}
+  catch(x){CFG=old;err.textContent=x.message}};
+
+function insertMath(code){const B=$("#eB");if(!B){toast("편집 중인 노트가 없어요");return}
+  code=code.trim();if(!code)return;const s=/\\begin|\\\\/.test(code)?"\n$$\n"+code+"\n$$\n":"$"+code+"$";
+  const a=B.selectionStart??B.value.length,b=B.selectionEnd??a;B.value=B.value.slice(0,a)+s+B.value.slice(b);
+  const p=a+s.length;B.focus({preventScroll:true});B.setSelectionRange(p,p);B.dispatchEvent(new Event("input"));toast("본문에 넣었어요")}
+function buildLatex(root,compact){
+  const K=(t,d)=>{try{return window.katex?katex.renderToString(t,{displayMode:d,throwOnError:false}):esc(t)}catch(e){return esc(t)}};
+  root.innerHTML=`<p class="lx-intro">${compact?"‘넣기’를 누르면 편집 중인 본문의 커서 위치에 수식이 들어가요.":"노트 본문에서 문장 안의 수식은 <code>$ … $</code>, 한 줄을 차지하는 수식은 <code>$$ … $$</code>로 감싸요. 코드를 복사하거나 ‘써보기’로 연습장에서 결과를 확인하세요. 일반 글에서 달러 기호를 그대로 쓰려면 <code>\\$</code>로 적으세요."}</p>
+  <div class="lx-play"><textarea class="lxIn" spellcheck="false" aria-label="LaTeX 연습장">\\mathcal{L}_{\\text{CFM}} = \\mathbb{E}\\big\\| v_\\theta(t, x_t) - (x_1 - x_0) \\big\\|^2</textarea><div class="lx-out"></div></div>
+  <div class="acts" style="margin-top:0"><button class="btn pri lx-ins" data-a="ins">본문에 넣기</button><button class="btn" data-a="cpi">$…$ 로 복사</button><button class="btn" data-a="cpd">$$…$$ 로 복사</button></div>
+  <div class="lx-stick"><div class="lx-tools"><input class="lxQ" type="search" placeholder="찾기: 분수, 행렬, 노름, 기댓값…" aria-label="수식 찾기"></div>
+  <nav class="lx-nav">${LXS.map(s=>`<button class="tag" data-lx="${s.id}">${esc(s.name)}</button>`).join("")}</nav></div>
+  <div>${LXS.map(s=>`<section class="lx-sec" data-sec="${s.id}"><h2>${esc(s.name)}</h2>${s.desc?`<p>${esc(s.desc)}</p>`:""}
+    ${s.items.map((it,i)=>`<div class="lx-row" data-k="${esc((s.name+" "+it.c+" "+it.d).toLowerCase())}"><div class="lx-r">${K(it.c,/\\begin|\\sum|\\prod|\\int|\\frac\{\\partial\^2/.test(it.c))}</div><code class="lx-c">${esc(it.c)}</code><div class="lx-d">${esc(it.d)}</div><div class="lx-b"><button class="btn pri lx-ins" data-ins="${s.id}:${i}">넣기</button><button class="btn" data-cp="${s.id}:${i}">복사</button><button class="btn" data-try="${s.id}:${i}">써보기</button></div></div>`).join("")}</section>`).join("")}</div>
+  <div class="lx-tip"><b>자주 하는 실수</b><ul>
+  <li><code>x_10</code>은 x₁0으로 보여요. 두 글자 이상은 <code>x_{10}</code>.</li>
+  <li>조건부 확률의 세로줄은 <code>|</code> 대신 <code>\\mid</code>를 쓰면 간격이 맞아요.</li>
+  <li><code>sin x</code>는 기울어진 글자가 돼요. <code>\\sin x</code>, <code>\\log</code>, <code>\\exp</code>처럼 명령어를 쓰세요.</li>
+  <li>수식 안 한글은 <code>\\text{…}</code>로 감싸야 띄어쓰기가 살아요.</li>
+  <li>노트의 코드 블록(<code>\`\`\`</code>) 안의 $는 수식으로 바뀌지 않아요.</li></ul></div>`;
+  const q=x=>root.querySelector(x),inp=q(".lxIn"),out=q(".lx-out");
+  const draw=()=>{out.innerHTML=inp.value.trim()?K(inp.value,true):'<span class="hint">여기에 결과가 보여요</span>'};draw();
+  inp.addEventListener("input",draw);
+  const item=k=>{const [s,i]=k.split(":");return LXS.find(x=>x.id===s).items[+i]};
+  root.onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+    if(d.lx)q(`[data-sec="${d.lx}"]`).scrollIntoView({behavior:"smooth",block:"start"});
+    else if(d.ins)insertMath(item(d.ins).c);
+    else if(d.cp)copy(item(d.cp).c,"코드를 복사했어요");
+    else if(d.try){inp.value=item(d.try).c;draw();inp.scrollIntoView({behavior:"smooth",block:"center"});inp.focus({preventScroll:true})}
+    else if(d.a==="ins")insertMath(inp.value);
+    else if(d.a==="cpi")copy("$"+inp.value.trim()+"$","문장용 수식으로 복사했어요");
+    else if(d.a==="cpd")copy("$$\n"+inp.value.trim()+"\n$$","블록 수식으로 복사했어요")};
+  q(".lxQ").addEventListener("input",e=>{const v=e.target.value.trim().toLowerCase();
+    root.querySelectorAll(".lx-sec").forEach(sec=>{let any=false;sec.querySelectorAll(".lx-row").forEach(r=>{const ok=!v||r.dataset.k.includes(v);r.hidden=!ok;any=any||ok});sec.hidden=!any})})}
+function latexPage(){main.innerHTML=`<div class="sheet"><div class="hd"><h1>수식 가이드</h1><button class="btn" data-panel>옆에 띄우기</button></div><div class="lxFull"></div></div>`;buildLatex(main.querySelector(".lxFull"),false)}
+function setPanel(open){const p=$("#lxPanel");if(open&&!p.dataset.built){buildLatex($("#lxPB"),true);p.dataset.built="1"}
+  p.hidden=!open;document.body.classList.toggle("lxopen",open);$("#lxToggle").setAttribute("aria-pressed",String(open));
+  try{localStorage.setItem("lxOpen",open?"1":"")}catch(e){}}
+
+function route(){
+  if(!ready)return;const h=decodeURIComponent(location.hash.slice(1));
+  document.body.classList.toggle("editing",h==="new"||h.startsWith("edit-"));
+  if(h==="latex")latexPage();else if(h==="new")edit(null);else if(h.startsWith("edit-")&&find(h.slice(5)))edit(find(h.slice(5)));else if(find(h))view(find(h));else home();
+  renderSide();if(!h.startsWith("n-")||!find(h))window.scrollTo(0,0);else window.scrollTo(0,0)}
+
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data-tag],[data-status],[data-all]");if(!b)return;
+  if(b.hasAttribute("data-all")){F.cat=F.tag=F.status=F.q="";$("#q").value=""}
+  else{F.cat=b.dataset.cat??(b.dataset.tag||b.dataset.status?"":F.cat);F.tag=b.dataset.tag??"";F.status=b.dataset.status??"";if(b.dataset.cat){F.tag=F.status=""}}
+  if(matchMedia("(max-width:860px)").matches&&b.closest("#side"))$("#side").open=false;go("notes")});
+$("#q").addEventListener("input",e=>{F.q=e.target.value.trim();const h=location.hash.slice(1);if(h&&h!=="notes")go("notes");else{home();renderSide()}});
+$("#newBtn").onclick=()=>go("new");
+$("#lxToggle").onclick=()=>setPanel($("#lxPanel").hidden);
+$("#lxClose").onclick=()=>setPanel(false);
+$("#lxBig").onclick=()=>setPanel(false);
+document.addEventListener("click",e=>{if(e.target.closest("[data-panel]"))setPanel(true)});
+try{if(localStorage.getItem("lxOpen"))setPanel(true)}catch(e){}
+$("#copyPrompt").onclick=()=>copy(PROMPT,"정리 프롬프트를 복사했어요. Claude 대화에 붙여 넣으세요.");
+addEventListener("hashchange",route);
+const mq=matchMedia("(max-width:860px)");const syncSide=()=>{$("#side").open=!mq.matches};syncSide();mq.addEventListener("change",syncSide);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
+
+(async()=>{
+  try{const r=await fetch("notes.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();base=Array.isArray(j.notes)?j.notes:[];const g=j.generated||"",day=new Date(Date.now()-864e5).toISOString();
+    for(const id in pending){if((g&&pending[id].ts<g)||pending[id].ts<day)delete pending[id]}LS.set("sn-pending",pending);merge()}
+  catch(e){base=[];merge();banner("notes.json을 불러오지 못했어요 ("+e.message+"). GitHub Actions 배포가 끝났는지 확인해 주세요.")}
+  ready=true;updConn();route()})();
+}
+</script>
+</body>
+</html>

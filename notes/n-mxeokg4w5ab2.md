@@ -1,11 +1,11 @@
 ---
-title: 논문 코멘
+title: 논문 코멘트
 category: Flow Matching/Flow Matching Based Wireless Video Transmission With Late Information Integration
 tags: []
 status: 정리중
 source: 
 created: 2026-12-08T12:33:38.480Z
-updated: 2026-12-08T12:33:38.480Z
+updated: 2026-12-08T12:33:49.439Z
 ---
 
 # Flow Matching Video Paper: Prof. Kim 코멘트 정리

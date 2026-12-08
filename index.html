@@ -193,7 +193,21 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .lxp{--lxw:max(340px,calc(33.34vw - 60px));position:fixed;top:0;right:0;bottom:0;width:min(var(--lxw),100vw);z-index:15;background:var(--bg);border-left:1px solid var(--line);display:flex;flex-direction:column;box-shadow:-12px 0 30px -20px rgba(0,0,0,.45)}
 .lxp[hidden]{display:none}
 .lxp-h{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--paper)}
-.lxp-h b{flex:1;font:700 18px "Noto Serif KR",serif}.lxp-h .btn{height:38px;font-size:14px}
+.ptabs{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;padding:2px 0}
+.pt{flex:none;display:inline-flex;align-items:center;max-width:200px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:14px}
+.pt.on{background:var(--blue2);border-color:var(--blue);color:var(--blue);font-weight:600}
+.pt .pl{border:0;background:none;color:inherit;height:100%;padding:0 6px 0 12px;font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pt.fix .pl{padding-right:12px}
+.pt .x{flex:none;width:24px;height:24px;margin-right:4px;border:0;border-radius:5px;background:none;color:inherit;display:grid;place-items:center;font-size:16px;line-height:1}
+.pt .x:hover{background:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.12))}
+.padd{flex:none;width:36px;height:36px;border:1px dashed var(--mut);border-radius:8px;background:none;color:var(--mut);display:grid;place-items:center}
+.padd:hover,.padd.on{border-color:var(--blue);color:var(--blue);border-style:solid}
+#npB .np-t{margin:4px 0 8px;font-size:26px}
+#npB .prose{font-size:16px;max-width:none}
+#npB .meta{padding-bottom:12px}
+.pk-q{width:100%;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px;margin-bottom:10px}
+.pk{display:grid;gap:2px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:var(--paper)}
+.pk:hover b{color:var(--blue)}.pk b{font:600 16px "Noto Serif KR",serif}.pk span{font-size:13px;color:var(--mut)}.lxp-h .btn{height:38px;font-size:14px}
 .lxp-b{flex:1;overflow-y:auto;padding:14px;overscroll-behavior:contain}
 .compact .lx-intro{font-size:14px;margin-bottom:10px}
 .compact .lx-play{grid-template-columns:minmax(0,1fr)}.compact .lx-play textarea,.compact .lx-out{min-height:84px}
@@ -221,7 +235,7 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 <p class="hint">토큰은 이 브라우저에만 저장돼요. GitHub → Settings → Developer settings → Fine-grained tokens에서 이 저장소 하나만 고르고, 권한은 <b>Contents: Read and write</b> 하나만 주세요.</p>
 <p class="err" id="setErr"></p>
 <div class="acts"><button class="btn pri" type="submit">연결</button><button class="btn" type="button" id="setX">닫기</button><button class="btn danger" type="button" id="setOut">연결 해제</button></div></form></div>
-<aside id="lxPanel" class="lxp" hidden aria-label="수식 가이드"><div class="lxp-h"><b>수식 가이드</b><a class="btn" href="#latex" id="lxBig">크게 보기</a><button class="btn" id="lxClose" aria-label="닫기">닫기</button></div><div class="lxp-b compact" id="lxPB"></div></aside>
+<aside id="lxPanel" class="lxp" hidden aria-label="옆 패널"><div class="lxp-h"><div class="ptabs" id="pTabs" role="tablist"></div><a class="btn" href="#latex" id="lxBig">크게 보기</a><button class="btn" id="lxClose" aria-label="닫기">닫기</button></div><div class="lxp-b compact" id="lxPB"></div><div class="lxp-b" id="npB" hidden></div></aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
@@ -326,7 +340,7 @@ function view(n){
   <div class="meta"><select id="stSel" aria-label="상태">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select>
   <span class="tags">${(n.tags||[]).map(t=>`<button class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</span>
   <span>작성 ${fmtD(n.created)}${n.updated!==n.created?` · 수정 ${fmtD(n.updated)}`:""}</span>${n.source?`<span>출처: ${esc(n.source)}</span>`:""}</div>
-  <div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#edit-${esc(n.id)}">편집</a><button class="btn" id="cpMd">마크다운 복사</button><button class="btn danger" id="del">삭제</button></div>
+  <div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#edit-${esc(n.id)}">편집</a><button class="btn" data-pside="${esc(n.id)}">옆에 띄우기</button><button class="btn" id="cpMd">마크다운 복사</button><button class="btn danger" id="del">삭제</button></div>
   <div id="toc"></div><div class="prose" id="prose">${renderMd(n.body)}</div>
   <section class="back"><h3>이 노트를 참조하는 노트</h3>${backs.length?backs.map(b=>`<a href="#${esc(b.id)}">${esc(b.title)}</a>`).join(""):'<p class="hint">아직 없어요. 다른 노트에서 [['+esc(n.title)+']] 처럼 쓰면 여기에 나타나요.</p>'}</section></article>`;
   const pr=$("#prose");decorate(pr);
@@ -356,7 +370,7 @@ function edit(n){
   <label>태그 (쉼표로 구분)<input id="eG" value="${esc((n.tags||[]).join(", "))}" placeholder="ODE, 생성모델"></label>
   <label>상태<select id="eS">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select></label>
   <label>출처<input id="eR" value="${esc(n.source)}" placeholder="Claude 대화 (날짜)"></label></div>
-  <p class="hint">Claude가 정리한 마크다운을 본문에 그대로 붙여 넣으면 맨 위 --- 사이의 제목·카테고리·태그·상태가 자동으로 채워져요. 수식은 $…$ (<button type="button" class="linkb" data-panel>수식 가이드 열기</button>), 노트 링크는 [[제목]].</p>
+  <p class="hint">Claude가 정리한 마크다운을 본문에 그대로 붙여 넣으면 맨 위 --- 사이의 제목·카테고리·태그·상태가 자동으로 채워져요. 수식은 $…$ (<button type="button" class="linkb" data-panel>수식 가이드 열기</button>), 노트 링크는 [[제목]]. 다른 노트를 보면서 쓰려면 <button type="button" class="linkb" data-ppick>노트 옆에 띄우기</button>.</p>
   <div class="split"><label>본문 (마크다운)<textarea id="eB" spellcheck="false">${esc(n.body)}</textarea></label><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
   <p class="err" id="eE"></p>
   <div class="acts"><button class="btn pri" type="submit">저장</button><button class="btn" type="button" id="eX">취소</button></div></form></div>`;
@@ -571,15 +585,49 @@ function buildLatex(root,compact){
   q(".lxQ").addEventListener("input",e=>{const v=e.target.value.trim().toLowerCase();
     root.querySelectorAll(".lx-sec").forEach(sec=>{let any=false;sec.querySelectorAll(".lx-row").forEach(r=>{const ok=!v||r.dataset.k.includes(v);r.hidden=!ok;any=any||ok});sec.hidden=!any})})}
 function latexPage(){main.innerHTML=`<div class="sheet"><div class="hd"><h1>수식 가이드</h1><button class="btn" data-panel>옆에 띄우기</button></div><div class="lxFull"></div></div>`;buildLatex(main.querySelector(".lxFull"),false)}
-function setPanel(open){const p=$("#lxPanel");if(open&&!p.dataset.built){buildLatex($("#lxPB"),true);p.dataset.built="1"}
+let PT=LS.get("sn-ptabs",{tabs:[],active:"latex"});if(!Array.isArray(PT.tabs))PT={tabs:[],active:"latex"};
+let npSig="";
+function savePT(){LS.set("sn-ptabs",PT)}
+function openTab(id){if(id!=="latex"&&id!=="pick"&&!PT.tabs.includes(id))PT.tabs.push(id);PT.active=id;savePT();if($("#lxPanel").hidden)setPanel(true);else renderPanel()}
+function closeTab(id){const i=PT.tabs.indexOf(id);if(i<0)return;PT.tabs.splice(i,1);if(PT.active===id)PT.active=PT.tabs[Math.min(i,PT.tabs.length-1)]||"latex";savePT();renderPanel()}
+function renderPanel(){const p=$("#lxPanel");if(p.hidden)return;
+  if(ready){const before=PT.tabs.length;PT.tabs=PT.tabs.filter(id=>find(id));if(PT.tabs.length!==before)savePT()}
+  if(PT.active!=="latex"&&PT.active!=="pick"&&ready&&!find(PT.active))PT.active="latex";
+  const A=PT.active;
+  $("#pTabs").innerHTML=`<div class="pt fix ${A==="latex"?"on":""}" role="tab" aria-selected="${A==="latex"}"><button class="pl" data-ptab="latex">수식 가이드</button></div>`+
+    PT.tabs.map(id=>{const n=find(id);const t=n?n.title:"불러오는 중";return `<div class="pt ${A===id?"on":""}" role="tab" aria-selected="${A===id}" title="${esc(t)}"><button class="pl" data-ptab="${esc(id)}">${esc(t)}</button><button class="x" data-pclose="${esc(id)}" aria-label="${esc(t)} 탭 닫기">×</button></div>`}).join("")+
+    `<button class="padd ${A==="pick"?"on":""}" data-ptab="pick" title="노트 띄우기" aria-label="노트 띄우기"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button>`;
+  const on=$("#pTabs").querySelector(".on");if(on)on.scrollIntoView({block:"nearest",inline:"nearest"});
+  const big=$("#lxBig");big.hidden=A==="pick";big.textContent=A==="latex"?"크게 보기":"노트로 이동";big.href=A==="latex"?"#latex":"#"+A;
+  const lx=$("#lxPB"),np=$("#npB");lx.hidden=A!=="latex";np.hidden=A==="latex";
+  if(A==="latex"){if(!p.dataset.built){buildLatex(lx,true);p.dataset.built="1"}npSig="";return}
+  if(A==="pick"){npSig="";np.innerHTML=`<input class="pk-q" id="pkQ" type="search" placeholder="띄울 노트 찾기 (제목·카테고리·태그)" aria-label="노트 찾기"><div id="pkL"></div>`;
+    const draw=()=>{const q=$("#pkQ").value.trim().toLowerCase();const cur=location.hash.slice(1).replace(/^edit-/,"");
+      const L=sorted().filter(n=>n.id!==cur&&(!q||[n.title,catOf(n),(n.tags||[]).join(" ")].join(" ").toLowerCase().includes(q)));
+      $("#pkL").innerHTML=L.length?L.map(n=>`<button class="pk" data-ptab="${esc(n.id)}"><b>${esc(n.title)}</b><span>${esc(catOf(n).split("/").join(" › "))}${PT.tabs.includes(n.id)?" · 이미 열려 있음":""}</span></button>`).join(""):'<p class="hint">띄울 노트가 없어요.</p>'};
+    draw();$("#pkQ").addEventListener("input",draw);$("#pkQ").focus();return}
+  const n=find(A);if(!n){np.innerHTML='<p class="hint">노트를 불러오는 중…</p>';return}
+  const sig=n.id+"|"+n.updated+"|"+n.title+"|"+n.status+"|"+n.category;if(sig===npSig)return;npSig=sig;const keep=np.scrollTop;
+  const cat=catOf(n).split("/");
+  np.innerHTML=`<nav class="crumb">${cat.map((c,i)=>`${i?"›":""}<span>${esc(c)}</span>`).join("")}</nav><h2 class="np-t">${esc(n.title)}</h2>
+   <div class="meta"><span class="st st-${esc(n.status)}">${esc(n.status)}</span>${(n.tags||[]).map(t=>`<span>#${esc(t)}</span>`).join("")}<button class="btn" data-pcopy style="height:34px;font-size:13px">마크다운 복사</button></div>
+   <div class="prose">${renderMd(n.body)}</div>`;
+  decorate(np.querySelector(".prose"));np.scrollTop=keep}
+$("#lxPanel").addEventListener("click",e=>{const t=e.target.closest("[data-ptab],[data-pclose],[data-pcopy],a.wl");if(!t)return;
+  if(t.matches("a.wl")&&t.closest("#npB")){e.preventDefault();const id=t.getAttribute("href").slice(1);if(find(id))openTab(id);return}
+  if(t.dataset.pclose){closeTab(t.dataset.pclose);return}
+  if(t.hasAttribute("data-pcopy")){const n=find(PT.active);if(n)copy(toMd(n),"마크다운을 복사했어요");return}
+  if(t.dataset.ptab)openTab(t.dataset.ptab)});
+document.addEventListener("click",e=>{const t=e.target.closest("[data-pside],[data-ppick]");if(!t)return;if(t.dataset.pside)openTab(t.dataset.pside);else openTab("pick")});
+function setPanel(open){const p=$("#lxPanel");
   p.hidden=!open;document.body.classList.toggle("lxopen",open);$("#lxToggle").setAttribute("aria-pressed",String(open));
-  try{localStorage.setItem("lxOpen",open?"1":"")}catch(e){}if(typeof autoSide==="function")autoSide()}
+  try{localStorage.setItem("lxOpen",open?"1":"")}catch(e){}if(open){npSig="";renderPanel()}if(typeof autoSide==="function")autoSide()}
 
 function route(){
   if(!ready)return;const h=decodeURIComponent(location.hash.slice(1));
   document.body.classList.toggle("editing",h==="new"||h.startsWith("edit-"));
   if(h==="latex")latexPage();else if(h==="new")edit(null);else if(h.startsWith("edit-")&&find(h.slice(5)))edit(find(h.slice(5)));else if(find(h))view(find(h));else home();
-  renderSide();if(typeof autoSide==="function")autoSide();if(!h.startsWith("n-")||!find(h))window.scrollTo(0,0);else window.scrollTo(0,0)}
+  renderSide();if(typeof autoSide==="function")autoSide();if(typeof renderPanel==="function")renderPanel();if(!h.startsWith("n-")||!find(h))window.scrollTo(0,0);else window.scrollTo(0,0)}
 
 document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data-tag],[data-status],[data-all]");if(!b)return;
   if(b.hasAttribute("data-all")){F.cat=F.tag=F.status=F.q="";$("#q").value=""}
@@ -594,10 +642,10 @@ function autoSide(){const want=!$("#lxPanel").hidden&&document.body.classList.co
   else if(!want&&autoHid){autoHid=false;setSide(!!LS.get("sn-sideoff",false),false)}}
 $("#sideBtn").onclick=()=>{if(matchMedia("(max-width:860px)").matches){const d=$("#side");d.open=!d.open;if(d.open)d.scrollIntoView({block:"nearest"})}else{autoHid=false;setSide(!document.body.classList.contains("sideoff"))}};
 setSide(!!LS.get("sn-sideoff",false));
-$("#lxToggle").onclick=()=>setPanel($("#lxPanel").hidden);
+$("#lxToggle").onclick=()=>{const p=$("#lxPanel");if(p.hidden){PT.active="latex";savePT();setPanel(true)}else if(PT.active!=="latex")openTab("latex");else setPanel(false)};
 $("#lxClose").onclick=()=>setPanel(false);
-$("#lxBig").onclick=()=>setPanel(false);
-document.addEventListener("click",e=>{if(e.target.closest("[data-panel]"))setPanel(true)});
+$("#lxBig").onclick=()=>{if(PT.active==="latex")setPanel(false)};
+document.addEventListener("click",e=>{if(e.target.closest("[data-panel]"))openTab("latex")});
 try{if(localStorage.getItem("lxOpen"))setPanel(true)}catch(e){}
 $("#copyPrompt").onclick=()=>copy(PROMPT,"정리 프롬프트를 복사했어요. Claude 대화에 붙여 넣으세요.");
 addEventListener("hashchange",route);

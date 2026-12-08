@@ -393,6 +393,110 @@ $("#setF").onsubmit=async e=>{e.preventDefault();const err=$("#setErr");
     LS.set("sn-gh",CFG);updConn();$("#setM").hidden=true;toast("GitHub 저장소를 연결했어요")}
   catch(x){CFG=old;err.textContent=x.message}};
 
+const LX=String.raw`
+# basic|기본 규칙|첨자가 두 글자 이상이면 반드시 중괄호 { } 로 묶어요. 수식 안의 띄어쓰기는 무시돼요.
+x^2 :: 위첨자
+x_i :: 아래첨자
+x_{ij}^{(k)} :: 여러 글자는 중괄호로 묶기
+e^{-j\omega t} :: 지수 전체를 중괄호로
+a\,b \quad c \qquad d :: 간격: \, 좁게, \quad 넓게, \qquad 더 넓게
+\text{SNR이 높을 때} :: 수식 안의 한글·일반 글자는 \text{}
+\{ 1, 2, 3 \} :: 중괄호 자체를 보이려면 \{ \}
+# frac|분수와 근호|
+\frac{a}{b} :: 분수
+\dfrac{a}{b} :: 문장 안에서도 큰 분수
+\tfrac{1}{2} :: 작은 분수
+\sqrt{x} :: 제곱근
+\sqrt[n]{x} :: n제곱근
+\binom{n}{k} :: 이항계수
+# greek|그리스 문자|대문자는 첫 글자를 대문자로: \sigma → σ, \Sigma → Σ
+\alpha\ \beta\ \gamma\ \delta :: 알파 베타 감마 델타
+\epsilon\ \varepsilon :: 엡실론 두 가지 모양
+\theta\ \lambda\ \mu\ \sigma :: 세타 람다 뮤 시그마
+\phi\ \varphi\ \psi\ \omega :: 파이 두 가지, 프사이, 오메가
+\Gamma\ \Delta\ \Sigma\ \Phi\ \Omega :: 대문자
+\pi\ \rho\ \tau\ \eta\ \xi\ \zeta :: 파이 로 타우 에타 크시 제타
+# rel|연산과 관계|
+a \cdot b,\ a \times b,\ a \pm b :: 곱(점, 가위표), 플러스마이너스
+a \le b,\ a \ge b,\ a \ne b :: 부등호, 같지 않음
+a \approx b,\ a \propto b,\ a \equiv b :: 근사, 비례, 정의/합동
+x \sim p(x) :: 분포를 따름
+x \to 0,\ A \Rightarrow B,\ A \iff B :: 화살표, 함의, 동치
+x \in \mathcal{X},\ A \subseteq B :: 원소, 부분집합
+\forall x,\ \exists y :: 모든, 존재
+A \cup B,\ A \cap B,\ \emptyset :: 합집합, 교집합, 공집합
+a \triangleq b :: 정의 기호
+# big|합·곱·적분·극한|
+\sum_{i=1}^{N} x_i :: 합
+\prod_{k=1}^{K} p_k :: 곱
+\int_{0}^{1} f(x)\,dx :: 적분 (dx 앞에 \, 를 넣으면 보기 좋아요)
+\iint_{D} f\,dA :: 이중적분
+\lim_{n \to \infty} a_n :: 극한
+\max_{x} f(x),\ \min_{x} f(x) :: 최댓값, 최솟값
+\arg\max_{\theta} \log p(x \mid \theta) :: argmax
+\sum_{\substack{i,j \\ i \ne j}} a_{ij} :: 아래 조건 두 줄
+# diff|미분|
+\frac{dy}{dx} :: 미분
+\frac{\partial f}{\partial x} :: 편미분
+\frac{\partial^2 f}{\partial x\,\partial y} :: 2계 편미분
+\nabla_\theta \mathcal{L} :: 그래디언트
+\dot{x},\ \ddot{x} :: 시간 미분 (점 표기)
+f'(x),\ f''(x) :: 프라임
+\mathrm{d}t :: 똑바로 선 d
+# font|글꼴|
+\mathbb{R}^{n},\ \mathbb{C},\ \mathbb{E} :: 칠판체: 실수, 복소수, 기댓값
+\mathcal{L},\ \mathcal{N},\ \mathcal{O}(n) :: 필기체: 손실, 정규분포, 빅오
+\mathbf{x},\ \mathbf{H} :: 굵은 글씨: 벡터, 행렬
+\boldsymbol{\theta},\ \boldsymbol{\mu} :: 그리스 문자를 굵게
+\mathrm{SNR},\ \mathrm{KL} :: 똑바로 선 글자
+\operatorname{tr}(\mathbf{A}),\ \operatorname{rank}(\mathbf{A}) :: 함수 이름처럼 쓰기
+# bracket|괄호와 노름|내용이 크면 \left( … \right) 를 쓰면 괄호가 따라서 커져요.
+\left( \frac{a}{b} \right) :: 크기가 자동으로 맞는 괄호
+\left[ x \right],\ \left\{ x \right\} :: 대괄호, 중괄호
+|x|,\ \|\mathbf{x}\|_2 :: 절댓값, 노름
+\langle \mathbf{x}, \mathbf{y} \rangle :: 내적
+\lfloor x \rfloor,\ \lceil x \rceil :: 내림, 올림
+\big( \Big( \bigg( \Bigg( :: 크기를 직접 정하는 괄호
+# accent|위아래 장식|
+\hat{x},\ \bar{x},\ \tilde{x} :: 추정값, 평균, 물결
+\vec{v},\ \overline{AB} :: 화살표, 긴 윗줄
+\mathbf{x}^\top,\ \mathbf{H}^H,\ z^* :: 전치, 켤레전치, 켤레
+\mathbf{A}^{-1},\ \mathbf{A}^{\dagger} :: 역행렬, 유사역행렬
+\underbrace{a+b}_{\text{합}} :: 아래 묶음 설명
+\overset{\text{def}}{=} :: 기호 위에 글자 얹기
+# matrix|행렬과 여러 줄|열은 &, 줄바꿈은 \\ 로 나눠요.
+\begin{bmatrix} a & b \\ c & d \end{bmatrix} :: 대괄호 행렬
+\begin{pmatrix} x_1 \\ x_2 \end{pmatrix} :: 소괄호 열벡터
+\begin{vmatrix} a & b \\ c & d \end{vmatrix} :: 행렬식
+\begin{bmatrix} h_{11} & \cdots & h_{1N} \\ \vdots & \ddots & \vdots \\ h_{M1} & \cdots & h_{MN} \end{bmatrix} :: 점 생략: \cdots \vdots \ddots
+f(x) = \begin{cases} 1 & x \ge 0 \\ 0 & \text{otherwise} \end{cases} :: 경우 나누기
+\begin{aligned} y &= \mathbf{H}x + n \\ &= \sum_k h_k x_k + n \end{aligned} :: 여러 줄 정렬 (& 위치를 맞춤)
+# prob|확률과 통계|
+\mathbb{E}[X],\ \operatorname{Var}(X) :: 기댓값, 분산
+\mathbb{E}_{x \sim p}\left[ f(x) \right] :: 분포 아래 기댓값
+p(x \mid y) :: 조건부 확률 (| 대신 \mid)
+\mathcal{N}(\mu, \sigma^2),\ \mathcal{CN}(0, \sigma^2) :: 정규분포, 복소 정규분포
+D_{\mathrm{KL}}(p \,\|\, q) :: KL 발산
+\mathbb{P}(A \cap B) = \mathbb{P}(A)\,\mathbb{P}(B) :: 독립
+# comm|통신과 신호|
+C = B \log_2\left(1 + \mathrm{SNR}\right) :: 섀넌 용량
+X_k = \sum_{n=0}^{N-1} x[n]\, e^{-j 2\pi k n / N} :: DFT
+y(t) = (h * x)(t) :: 선형 컨볼루션
+y = h \circledast x :: 순환 컨볼루션
+\operatorname{sinc}(x) = \frac{\sin(\pi x)}{\pi x} :: sinc 함수
+\gamma = \frac{|h|^2 P}{\sigma_n^2} :: 수신 SNR
+\mathbf{y} = \mathbf{H}\mathbf{x} + \mathbf{n} :: MIMO 수신 모델
+# ml|머신러닝|
+\mathcal{L}(\theta) = -\sum_{i} y_i \log \hat{y}_i :: 교차 엔트로피
+\theta \leftarrow \theta - \eta \nabla_\theta \mathcal{L} :: 경사하강법
+\sigma(z) = \frac{1}{1 + e^{-z}} :: 시그모이드
+\operatorname{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}} :: 소프트맥스
+\frac{d x_t}{d t} = v_\theta(t, x_t) :: ODE
+\operatorname{Attention}(Q,K,V) = \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V :: 어텐션 (\! 은 간격 줄이기)
+`;
+const LXS=(()=>{const out=[];let cur;for(const raw of LX.split("\n")){const l=raw.trim();if(!l)continue;
+  if(l.startsWith("# ")){const [id,name,desc]=l.slice(2).split("|");cur={id,name,desc:desc||"",items:[]};out.push(cur)}
+  else{const i=l.lastIndexOf(" :: ");cur.items.push({c:l.slice(0,i).trim(),d:l.slice(i+4).trim()})}}return out})();
 function insertMath(code){const B=$("#eB");if(!B){toast("편집 중인 노트가 없어요");return}
   code=code.trim();if(!code)return;const s=/\\begin|\\\\/.test(code)?"\n$$\n"+code+"\n$$\n":"$"+code+"$";
   const a=B.selectionStart??B.value.length,b=B.selectionEnd??a;B.value=B.value.slice(0,a)+s+B.value.slice(b);

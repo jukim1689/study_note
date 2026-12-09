@@ -181,11 +181,18 @@ article.sheet{background-image:none}
 .modal[hidden]{display:none}
 .box{background:var(--paper);border-radius:14px;padding:22px;max-width:420px;width:100%}
 .box h3{margin:0 0 8px}
-.prr{display:grid;gap:6px;margin:6px 0 10px}.prr label,.prchk{display:flex!important;align-items:center;gap:8px;font-weight:400!important}
-.prr input,.prchk input{width:18px!important;min-height:18px!important;height:18px;margin:0;accent-color:var(--blue)}
-.prsecs{display:grid;gap:2px;max-height:300px;overflow:auto;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
-.prsecs label{display:flex!important;align-items:center;gap:8px;font-weight:400!important;min-height:32px}.prsecs .l3{padding-left:22px}.prsecs .l0{color:var(--mut)}
-.prsecs .tools{display:flex;gap:12px;font-size:13px;margin-bottom:4px}
+.prbox{max-width:560px}
+.prbox label{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
+.prbox input[type=radio],.prbox input[type=checkbox]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--blue)}
+.prr{display:grid;gap:4px;margin:8px 0 12px}.prr label{min-height:36px}
+.prr .hint{font-size:13px}
+.prsecs{display:grid;max-height:320px;overflow:auto;padding:6px 4px;border:1px solid var(--line);border-radius:10px;margin-bottom:12px;background:var(--bg)}
+.prsecs label{min-height:38px;padding:4px 10px;border-radius:7px;line-height:1.35}
+.prsecs label:hover{background:var(--paper)}
+.prsecs label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prsecs .lv1{font-weight:600}.prsecs .lv2{padding-left:30px}.prsecs .lv3{padding-left:50px;font-size:14px}.prsecs .l0{color:var(--mut);font-style:italic}
+.prsecs .tools{display:flex;gap:14px;font-size:13px;padding:4px 10px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.prchk{min-height:36px}
 #printArea{display:none}
 @media print{
   @page{margin:16mm 15mm}
@@ -270,7 +277,7 @@ article.sheet{background-image:none}
 </style>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><h3 id="mT"></h3><p id="mB" class="hint"></p><div class="acts"><button class="btn" id="mNo">취소</button><button class="btn pri" id="mYes">확인</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
-<div id="prM" class="modal" hidden><div class="box ed" style="max-width:560px" role="dialog" aria-modal="true" aria-labelledby="prT"><h3 id="prT">인쇄</h3>
+<div id="prM" class="modal" hidden><div class="box prbox" role="dialog" aria-modal="true" aria-labelledby="prT"><h3 id="prT">인쇄</h3>
 <div class="prr" role="radiogroup" aria-label="인쇄 범위">
 <label><input type="radio" name="prR" value="all" checked> 노트 전체</label>
 <label><input type="radio" name="prR" value="sel" id="prSelR"> 선택한 부분 <span class="hint" id="prSelH"></span></label>
@@ -409,7 +416,7 @@ function openPrint(n,pr,selBlocks){const m=$("#prM"),secs=sections(pr),box=$("#p
   m.querySelector(`input[value="${selBlocks.length?"sel":"all"}"]`).checked=true;
   const minLv=Math.min(...secs.filter(x=>x.lv).map(x=>x.lv),9);
   box.innerHTML=`<div class="tools"><button type="button" class="linkb" data-pa="1">모두 선택</button><button type="button" class="linkb" data-pa="0">모두 해제</button></div>`+
-    secs.map((x,i)=>`<label class="${x.lv===0?"l0":x.lv>minLv?"l3":""}"><input type="checkbox" data-sec="${i}" checked> ${esc(x.t)}</label>`).join("");
+    secs.map((x,i)=>`<label class="${x.lv===0?"l0":"lv"+Math.min(3,x.lv-minLv+1)}" title="${esc(x.t)}"><input type="checkbox" data-sec="${i}" checked><span>${esc(x.t)}</span></label>`).join("");
   box.querySelectorAll("[data-sec]").forEach(cb=>cb.onchange=()=>{const x=secs[+cb.dataset.sec];secs.forEach((y,j)=>{if(y.lv>x.lv&&x.lv>0&&y.from>=x.from&&y.to<=x.to)box.querySelector(`[data-sec="${j}"]`).checked=cb.checked})});
   box.querySelectorAll("[data-pa]").forEach(b=>b.onclick=()=>box.querySelectorAll("[data-sec]").forEach(c=>c.checked=b.dataset.pa==="1"));
   const sync=()=>{box.hidden=m.querySelector('input[name="prR"]:checked').value!=="sec"};m.querySelectorAll('input[name="prR"]').forEach(r=>r.onchange=sync);sync();

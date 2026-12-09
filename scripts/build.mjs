@@ -48,14 +48,19 @@ if (fs.existsSync(NOTES_DIR)) {
       source: meta.source || "",
       created,
       updated: meta.updated || created,
+      ...(meta.private === "true" ? { private: true } : {}),
       body,
     });
   }
 }
 
+let vault = null;
+if (fs.existsSync("vault.json")) {
+  try { vault = JSON.parse(fs.readFileSync("vault.json", "utf8")); } catch { console.warn("vault.json을 읽지 못했어요"); }
+}
 fs.writeFileSync(
   path.join(OUT, "notes.json"),
-  JSON.stringify({ generated: new Date().toISOString(), notes })
+  JSON.stringify({ generated: new Date().toISOString(), ...(vault ? { vault } : {}), notes })
 );
 for (const f of STATIC) {
   if (fs.existsSync(f)) fs.copyFileSync(f, path.join(OUT, f));

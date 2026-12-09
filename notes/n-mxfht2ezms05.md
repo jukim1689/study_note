@@ -2,10 +2,10 @@
 title: 논문 1. introduction ~ 2. related works
 category: Flow Matching/Flow Matching Based Wireless Video Transmission With Late Information Integration
 tags: []
-status: 정리중
+status: 완료
 source: 
 created: 2026-12-09T02:12:09.467Z
-updated: 2026-12-09T04:45:31.981Z
+updated: 2026-12-09T04:46:06.218Z
 ---
 
 # 1. Introduction 정리

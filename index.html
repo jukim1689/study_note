@@ -385,7 +385,10 @@ function renderMd(src){
     .replace(/\\\$/g,"QQDOLLARQQ")
     .replace(/\$\$([\s\S]+?)\$\$/g,(m,t)=>{math.push(K(t,true));return "\n\nQQMATH"+(math.length-1)+"QQ\n\n"})
     .replace(/\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g,(m,t)=>{math.push(K(t,false));return "QQMATH"+(math.length-1)+"QQ"})
-    .replace(/\[\[([^\]\n]+)\]\]/g,(m,t)=>{const n=byTitle(t);return n?`<a class="wl" href="#${esc(n.id)}">${esc(t.trim())}</a>`:`<span class="wl miss" title="아직 없는 노트">${esc(t.trim())}</span>`})}
+    .replace(/(^|[^\\*])\*\*(?=[^\s*])([^\n]*?[^\s\\])\*\*(?!\*)/g,"$1<strong>$2</strong>")
+    .replace(/(^|[^\\~])~~(?=\S)([^\n]*?[^\s\\])~~/g,"$1<del>$2</del>")
+    .replace(/(^|[^\\*\w])\*(?=[^\s*])([^*\n]*?[^\s*\\])\*(?![*\w])/g,"$1<em>$2</em>")
+.replace(/\[\[([^\]\n]+)\]\]/g,(m,t)=>{const n=byTitle(t);return n?`<a class="wl" href="#${esc(n.id)}">${esc(t.trim())}</a>`:`<span class="wl miss" title="아직 없는 노트">${esc(t.trim())}</span>`})}
   if(!window.marked||!window.DOMPurify)return "<pre>"+esc(src)+"</pre>";
   let html=DOMPurify.sanitize(marked.parse(parts.join(""),{gfm:true,breaks:true}));
   return html.replace(/QQMATH(\d+)QQ/g,(m,i)=>math[+i]||"").replace(/QQDOLLARQQ/g,"$")}

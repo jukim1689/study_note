@@ -5,7 +5,7 @@ tags: []
 status: 정리중
 source: 
 created: 2026-12-09T02:12:09.467Z
-updated: 2026-12-09T04:42:42.173Z
+updated: 2026-12-09T04:44:23.080Z
 ---
 
 # 1. Introduction 정리
@@ -14,11 +14,13 @@ updated: 2026-12-09T04:42:42.173Z
 
 ---
 
+
 ## 1.1 연구 배경: 실시간 무선 비디오 전송
 
 - **목표:** 정해진 재생 시간(playback time) 안에 비디오를 정확하게 복원하는 것. 
 - **채널 문제:** 무선 채널의 노이즈와 페이딩 때문에 수신 신호가 손상됨.
 - **송신과 복원이 동시에 진행됨:** 연속 스트리밍에서는 송신기가 새 프레임 데이터를 보내는 동안 수신기는 이미 받은 신호로 프레임을 복원. 두 과정이 시간상 겹친다는 점이 이 논문 문제 설정의 출발점.
+
 
 ## 1.2 생성형 AI 수신기와 Flow Matching
 
@@ -28,6 +30,7 @@ updated: 2026-12-09T04:42:42.173Z
   - 연속 프레임 사이에 공유되는 정보도 함께 활용한다 (Wan 모델).
   - **Causal generation**에서는 앞서 복원한 프레임이 현재 프레임의 context가 된다 [8] (Self-forcing).
   - 따라서 flow matching 기반 비디오 수신기는 **① 현재 수신 관측값**과 **② 이전 프레임의 cached feature(KV cache 등)** 를 함께 써서 현재 프레임을 복원한다.
+
 
 ## 1.3 핵심 개념: 두 개의 시간 축 (Fig. 1)
 
@@ -40,6 +43,7 @@ cached feature를 써서 복원할 때는 시간 좌표가 두 개 생긴다.
 
 - **Video unit:** 함께 인코딩·복원되는 하나 이상의 연속 프레임 묶음.
 - 정리하면 **video time은 "몇 번째 묶음인가"**, **flow time은 "그 묶음을 얼마나 깨끗하게 만들었는가"** 를 나타낸다.
+
 
 ## 1.4 문제 정의: Late data
 
@@ -58,6 +62,7 @@ cached feature를 써서 복원할 때는 시간 좌표가 두 개 생긴다.
 - (a) 인코딩된 비디오가 노이즈, 페이딩, 지연, 손실이 있는 물리 채널을 지나고, 일부 데이터는 늦게 도착한다.
 - (b) 자기 deadline을 놓친 관측값으로 **이전 context를 repair**하고, 아직 재생되지 않은 현재 unit의 flow를 guide한다. **이미 재생된 프레임은 고치지 않는다.**
 
+
 ## 1.5 제안 방법: Video LTT (Video Land-Then-Transport)
 
 저자들의 이전 이미지 전송 연구인 **Image LTT**를 비디오로 확장한 방법이다.
@@ -73,6 +78,7 @@ cached feature를 써서 복원할 때는 시간 좌표가 두 개 생긴다.
   - **Continuation:** 현재 복원 상태에서 그대로 이어서 진행
   - **Flow replay:** 저장해 둔 **이전 상태(checkpoint)로 되돌아가** 수정된 context로 이후 flow step을 다시 계산
 - **선택 기준:** cached state repair 비용과 현재 unit 복원 비용을 합친 값이 **① 재생 deadline**과 **② 추가 처리 시간 한도**를 만족하는지.
+
 
 ## 1.6 주요 기여 (Contributions)
 
@@ -94,6 +100,7 @@ cached feature를 써서 복원할 때는 시간 좌표가 두 개 생긴다.
 **④ 실험 검증**
 - AWGN과 Rayleigh fading 채널에서 **같은 전송 symbol 수로 더 좋은 perceptual 품질**을 보인다.
 - 이론 분석을 검증하고, late information을 반영했을 때의 품질 이득을 보인다.
+
 
 ## 1.7 논문 구성
 
@@ -179,6 +186,7 @@ Related Work는 **A. 생성형 무선 영상 전송**, **B. Causal 비디오 생
 
 ---
 
+
 ## 2.2 Causal Video Generation
 
 복원 진행 상황을 표현하고 이전 unit의 feature를 재사용하는 메커니즘을 제공하는 생성 모델 연구들이다.
@@ -196,6 +204,7 @@ Related Work는 **A. 생성형 무선 영상 전송**, **B. Causal 비디오 생
 > Video LTT는 이 메커니즘들을 바탕으로, **cached feature 갱신(video time)**과 **flow 궤적 위의 continuation/replay(flow time)**를 조율한다. 기존 causal 생성 모델은 cache가 **나중에 수정되는** 상황을 고려하지 않는다.
 
 ---
+
 
 ## 2.3 Deadline-Aware Reception
 

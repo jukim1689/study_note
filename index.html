@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <title>공부 노트</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -201,6 +202,14 @@ article.sheet{background-image:none}
 .box{background:var(--paper);border-radius:14px;padding:22px;max-width:420px;width:100%}
 .box h3{margin:0 0 8px}
 .prbox{max-width:560px}
+.prbox .fld{display:grid;gap:4px;font-weight:500;font-size:14px;margin:4px 0}.prbox .fld[hidden]{display:none}
+.prbox .fld input{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px}
+.pchk{display:flex!important;gap:10px;align-items:flex-start!important;font-weight:400!important;font-size:14px;line-height:1.5;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--paper)}
+.ed .pchk input{flex:none;width:18px;min-height:18px;height:18px;margin-top:3px;accent-color:var(--blue)}
+.pb{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:0 7px;border-radius:5px;border:1px solid var(--line);color:var(--mut)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;font-size:14px;color:var(--mut)}.vrow .btn{height:34px;font-size:13px;padding:0 12px}
+.locked{display:grid;justify-items:start;gap:10px;padding:20px 0}.locked svg{width:36px;height:36px;color:var(--blue)}
+.lockimg{display:inline-block;margin:12px 0;padding:18px 22px;border:1px dashed var(--mut);border-radius:8px;color:var(--mut);font-size:14px}
 .prbox label{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
 .prbox input[type=radio],.prbox input[type=checkbox]{flex:none;width:18px;height:18px;margin:0;accent-color:var(--blue)}
 .prr{display:grid;gap:4px;margin:8px 0 12px}.prr label{min-height:36px}
@@ -306,6 +315,11 @@ article.sheet{background-image:none}
 <p class="err" id="prErr"></p>
 <div class="acts"><button class="btn pri" id="prGo">인쇄</button><button class="btn" id="prX">취소</button></div></div></div>
 <div id="printArea" aria-hidden="true"></div>
+<div id="vkM" class="modal" hidden><form class="box prbox" id="vkF" novalidate><h3 id="vkT"></h3><p class="hint" id="vkMsg"></p>
+<label class="fld">비밀번호<input type="password" id="vk1" autocomplete="current-password"></label>
+<label class="fld" id="vk2w">비밀번호 확인<input type="password" id="vk2" autocomplete="new-password"></label>
+<label><input type="checkbox" id="vkR"> 이 브라우저에서 기억하기 (내 기기에서만 켜 주세요)</label>
+<p class="err" id="vkE"></p><div class="acts"><button class="btn pri" type="submit" id="vkOk"></button><button class="btn" type="button" id="vkX">취소</button></div></form></div>
 <div id="imgPop" class="imgpop" hidden role="dialog" aria-label="이미지 크기"><b>이미지 크기</b>
 <div class="ip-row"><button type="button" data-isz="25%">25%</button><button type="button" data-isz="50%">50%</button><button type="button" data-isz="75%">75%</button><button type="button" data-isz="100%">100%</button><button type="button" data-isz="">원래 크기</button></div>
 <label class="ip-sl"><input type="range" id="ipR" min="10" max="100" step="5" value="100" aria-label="폭 (%)"><span id="ipV">100%</span></label>
@@ -373,7 +387,7 @@ const go=h=>{if(location.hash.slice(1)===h)route();else location.hash=h};
 function confirmBox(t,b){return new Promise(r=>{const m=$("#modal");$("#mT").textContent=t;$("#mB").textContent=b;m.hidden=false;$("#mYes").focus();const done=v=>{m.hidden=true;$("#mYes").onclick=$("#mNo").onclick=null;r(v)};$("#mYes").onclick=()=>done(true);$("#mNo").onclick=()=>done(false)})}
 async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg)}catch(e){toast("복사하지 못했어요. 브라우저 권한을 확인해 주세요.")}}
 
-function summary(n){const ls=(n.body||"").split("\n");let i=ls.findIndex(l=>/^#+.*요약/.test(l));let pick=null;
+function summary(n){if(n.locked)return "잠금을 풀면 내용을 볼 수 있어요.";const ls=(n.body||"").split("\n");let i=ls.findIndex(l=>/^#+.*요약/.test(l));let pick=null;
   for(let j=i<0?0:i+1;j<ls.length;j++){const l=ls[j].trim();if(!l||l.startsWith("```"))continue;if(l.startsWith("#")){if(i>=0)break;continue}pick=l;break}
   return (pick||"").replace(/\$\$?([^$]*)\$\$?/g,"$1").replace(/[*_`#>\[\]]/g,"").replace(/\\[a-zA-Z]+/g,"").slice(0,160)}
 function match(n){
@@ -402,6 +416,8 @@ function decorate(el){
   el.querySelectorAll("img").forEach(img=>{const src=img.getAttribute("src")||"";img.dataset.src=src;img.loading="lazy";
     const sz=/^(.*?)\s*\|\s*(\d{1,4})\s*(%|px)?$/.exec(img.getAttribute("alt")||"");
     if(sz){img.alt=sz[1];const n=+sz[2];img.style.width=sz[3]==="%"?Math.min(100,n)+"%":n+"px";img.dataset.size=sz[2]+(sz[3]==="%"?"%":"")}if(!/^images\//.test(src))return;
+    if(/\.enc$/.test(src)){img.removeAttribute("src");if(IMGCACHE[src]){img.src=IMGCACHE[src];return}
+      if(!KEY){const sp=document.createElement("span");sp.className="lockimg";sp.textContent="잠긴 이미지 — 잠금을 풀면 보여요";img.replaceWith(sp);return}loadEncImg(img,src);return}
     if(IMGCACHE[src]){img.src=IMGCACHE[src];return}
     img.addEventListener("error",()=>{if(img.dataset.r||!CFG.owner||!CFG.repo)return;img.dataset.r="1";img.src=`https://raw.githubusercontent.com/${encodeURIComponent(CFG.owner)}/${encodeURIComponent(CFG.repo)}/${encodeURIComponent(CFG.branch||"main")}/${src}`})});
   el.querySelectorAll("pre").forEach(p=>{const w=document.createElement("div");w.className="cb";p.replaceWith(w);w.append(p);
@@ -410,22 +426,23 @@ function decorate(el){
 
 function renderSide(){
   const root={c:{}};for(const n of notes){let node=root,path="";for(const p of catOf(n).split("/")){path=path?path+"/"+p:p;node.c[p]=node.c[p]||{c:{},n:0,path};node=node.c[p];node.n++}}
-  const tree=node=>`<ul>${Object.keys(node.c).sort().map(k=>{const x=node.c[k];return `<li><div class="fr"><button class="f ${F.cat===x.path?"on":""}" data-cat="${esc(x.path)}">${esc(k)}<span>${x.n}</span></button><button class="ic" data-newcat="${esc(x.path)}" title="‘${esc(x.path)}’에 새 노트" aria-label="‘${esc(x.path)}’에 새 노트"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button><button class="ic" data-rencat="${esc(x.path)}" title="카테고리 수정" aria-label="‘${esc(x.path)}’ 카테고리 수정"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg></button></div>${Object.keys(x.c).length?tree(x):""}</li>`}).join("")}</ul>`;
+  const tree=node=>`<ul>${Object.keys(node.c).sort().map(k=>{const x=node.c[k];return `<li><div class="fr"><button class="f ${F.cat===x.path?"on":""}" data-cat="${esc(x.path)}">${esc(k)}<span>${x.n}</span></button>${x.path===LOCKCAT?"":`<button class="ic" data-newcat="${esc(x.path)}" title="‘${esc(x.path)}’에 새 노트" aria-label="‘${esc(x.path)}’에 새 노트"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button><button class="ic" data-rencat="${esc(x.path)}" title="카테고리 수정" aria-label="‘${esc(x.path)}’ 카테고리 수정"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg></button>`}</div>${Object.keys(x.c).length?tree(x):""}</li>`}).join("")}</ul>`;
   const tc={};notes.forEach(n=>(n.tags||[]).forEach(t=>tc[t]=(tc[t]||0)+1));
   const sc=s=>notes.filter(n=>n.status===s).length;
-  sideIn.innerHTML=`<h4>상태</h4><ul><li><button class="f ${!F.status&&!F.cat&&!F.tag?"on":""}" data-all>전체 노트<span>${notes.length}</span></button></li>${STATUSES.map(s=>`<li><button class="f ${F.status===s?"on":""}" data-status="${s}">${s}<span>${sc(s)}</span></button></li>`).join("")}</ul>
+  const pn=notes.filter(n=>n.private).length,vsec=(pn||VAULT)?`<div class="h4r"><h4>비공개 노트</h4></div><div class="vrow"><span>${KEY?"잠금 풀림":"잠김"} · ${pn}개</span><button class="btn" data-vault="${KEY?"lock":"unlock"}">${KEY?"잠그기":"잠금 해제"}</button></div>`:"";
+  sideIn.innerHTML=`<h4>상태</h4><ul><li><button class="f ${!F.status&&!F.cat&&!F.tag?"on":""}" data-all>전체 노트<span>${notes.length}</span></button></li>${STATUSES.map(s=>`<li><button class="f ${F.status===s?"on":""}" data-status="${s}">${s}<span>${sc(s)}</span></button></li>`).join("")}</ul>${vsec}
   <div class="h4r"><h4>카테고리</h4><button class="ic vis" data-catnew title="새 카테고리 만들기" aria-label="새 카테고리 만들기"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button></div>${notes.length?tree(root):'<p class="hint">아직 없어요. + 를 눌러 첫 카테고리를 만들어 보세요.</p>'}
   <h4>태그</h4><div class="tags">${Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>`<button class="tag ${F.tag===t?"on":""}" data-tag="${esc(t)}">#${esc(t)} ${tc[t]}</button>`).join("")||'<p class="hint">아직 없어요</p>'}</div>`}
 
 const FOLDER='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15z"/></svg>';
-const rowsHtml=(list,showCat=true)=>`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${showCat?esc(catOf(n).split("/").join(" › ")):""}${(n.tags||[]).map((t,i)=>`${showCat||i?" · ":""}#${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`;
+const rowsHtml=(list,showCat=true)=>`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${n.private?`<span class="pb"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>${n.locked?"잠김":"비공개"}</span>`:""}${showCat?esc(catOf(n).split("/").join(" › ")):""}${(n.tags||[]).map((t,i)=>`${showCat||i?" · ":""}#${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`;
 function home(){
   const list=sorted().filter(match),filtered=F.q||F.cat||F.tag||F.status;
   const folder=F.cat&&!F.q&&!F.tag&&!F.status;
   const segs=F.cat?F.cat.split("/"):[];
   const title=F.cat?segs[segs.length-1]:F.tag?"#"+F.tag:F.status?F.status:F.q?"검색 결과":"모든 노트";
   const crumb=segs.length>1?`<nav class="crumb" style="margin-bottom:4px"><button data-all>모든 노트</button>${segs.slice(0,-1).map((c,i)=>`›<button data-cat="${esc(segs.slice(0,i+1).join("/"))}">${esc(c)}</button>`).join("")}</nav>`:"";
-  const acts=`<div class="acts" style="margin:0">${F.cat?`<button class="btn pri" data-newcat="${esc(F.cat)}">이 카테고리에 새 노트</button><button class="btn" data-rencat="${esc(F.cat)}">카테고리 수정</button>`:""}${filtered?`<button class="btn" data-all>필터 지우기</button>`:""}</div>`;
+  const acts=`<div class="acts" style="margin:0">${F.cat&&F.cat!==LOCKCAT?`<button class="btn pri" data-newcat="${esc(F.cat)}">이 카테고리에 새 노트</button><button class="btn" data-rencat="${esc(F.cat)}">카테고리 수정</button>`:""}${filtered?`<button class="btn" data-all>필터 지우기</button>`:""}</div>`;
   const head=`<div class="hd"><div>${crumb}<h1>${esc(title)}</h1></div>${acts}</div>`;
   const empty=`<div class="empty"><b>${notes.length?"조건에 맞는 노트가 없어요":"아직 노트가 없어요"}</b>${notes.length?"검색어나 필터를 바꿔 보세요.":"Claude와 공부한 뒤 ‘정리 프롬프트 복사’로 정리를 받아 ‘새 노트’에 붙여 넣어 보세요."}</div>`;
   if(folder){
@@ -466,7 +483,7 @@ function openPrint(n,pr,selBlocks){const m=$("#prM"),secs=sections(pr),box=$("#p
     const done=()=>{pa.innerHTML="";removeEventListener("afterprint",done)};addEventListener("afterprint",done);
     setTimeout(()=>{try{window.print()}catch(e){toast("이 브라우저에서는 인쇄를 열 수 없어요")}},50)};
   m.hidden=false;$("#prGo").focus()}
-function view(n){
+function view(n){if(n.locked)return lockedView();
   const backs=notes.filter(x=>x.id!==n.id&&(x.body||"").includes("[["+n.title+"]]"));
   const cat=catOf(n).split("/");
   main.innerHTML=`<article class="sheet"><nav class="crumb">${cat.map((c,i)=>`${i?"›":""}<button data-cat="${esc(cat.slice(0,i+1).join("/"))}">${esc(c)}</button>`).join("")}</nav>
@@ -490,7 +507,7 @@ function view(n){
   $("#cpMd").onclick=()=>copy(toMd(n),"마크다운을 복사했어요");
   $("#del").onclick=async()=>{if(await confirmBox("노트를 삭제할까요?",`“${n.title}” 노트가 삭제돼요. 되돌릴 수 없어요.`))remove(n.id)}}
 
-const toMd=n=>`---\ntitle: ${n.title}\ncategory: ${n.category||""}\ntags: [${(n.tags||[]).join(", ")}]\nstatus: ${n.status}\nsource: ${n.source||""}\ncreated: ${n.created||""}\nupdated: ${n.updated||""}\n---\n\n${n.body||""}\n`;
+const toMd=n=>`---\ntitle: ${n.title}\ncategory: ${n.category||""}\ntags: [${(n.tags||[]).join(", ")}]\nstatus: ${n.status}\n${n.private?"private: true\n":""}source: ${n.source||""}\ncreated: ${n.created||""}\nupdated: ${n.updated||""}\n---\n\n${n.body||""}\n`;
 function parseFM(text){
   const m=/^\s*---\s*\n([\s\S]*?)\n---\s*\n?/.exec(text);if(!m)return null;const o={};
   m[1].split("\n").forEach(l=>{const k=/^(\w+)\s*:\s*(.*)$/.exec(l.trim());if(k)o[k[1].toLowerCase()]=k[2].trim().replace(/^(["'])(.*)\1$/,"$2")});
@@ -544,13 +561,15 @@ async function uploadImage(file,B){
   const ext={"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp","image/svg+xml":"svg"}[file.type];
   if(!ext){toast("PNG, JPG, GIF, WebP, SVG 이미지만 넣을 수 있어요");return}
   const blob=await shrink(file);if(blob.size>20e6){toast("이미지가 너무 커요. 20MB 이하로 넣어 주세요.");return}
-  const d=new Date(),p2=x=>String(x).padStart(2,"0"),path=`images/${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}-${Math.random().toString(36).slice(2,6)}.${ext}`;
+  const priv=!!($("#eP")&&$("#eP").checked);if(priv&&!KEY&&!(await askKey("비공개 노트에 넣는 이미지는 암호화해서 올려요. 비밀번호를 입력해 주세요.")))return;
+  const d=new Date(),p2=x=>String(x).padStart(2,"0"),path=`images/${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}-${Math.random().toString(36).slice(2,6)}.${ext}${priv?".enc":""}`;
   const name=((file.name||"").replace(/\.[^.]+$/,"").replace(/[\[\]()]/g,"").trim())||"이미지";
   const ph=`![업로드 중… ${name} ${path.slice(-8)}]()`;const v=B.value,a=B.selectionStart;
   const pre=a===0||v[a-1]==="\n"?"":"\n";mdInsert(B,pre+ph+"\n");
   const swap=t=>{const i=B.value.indexOf(ph);if(i<0)return;const keep=B.selectionStart;B.setRangeText(t,i,i+ph.length,"preserve");const d2=t.length-ph.length;if(keep>i)B.setSelectionRange(keep+d2,keep+d2);B.dispatchEvent(new Event("input"))};
-  try{const u8=new Uint8Array(await blob.arrayBuffer());
-    const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:"이미지 추가: "+name,content:b64buf(u8),branch:CFG.branch})});
+  try{let u8=new Uint8Array(await blob.arrayBuffer());
+    if(priv){const {iv,ct}=await encBytes(u8);const all=new Uint8Array(iv.length+ct.length);all.set(iv);all.set(ct,iv.length);u8=all}
+    const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:priv?"이미지 추가":"이미지 추가: "+name,content:b64buf(u8),branch:CFG.branch})});
     if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");
     IMGCACHE[path]=URL.createObjectURL(blob);swap(`![${name}](${path})`);toast("이미지를 넣었어요")}
   catch(e){swap("");toast("이미지를 올리지 못했어요: "+e.message)}}
@@ -592,10 +611,10 @@ function setupToolbar(B){
       e.preventDefault();mdLines(B,lines=>lines.map(l=>e.shiftKey?l.replace(/^ {1,2}/,""):"  "+l))}})}
 let newCat=null,editorDirty=false,lastHash=location.hash.slice(1);
 addEventListener("beforeunload",e=>{if(editorDirty){e.preventDefault();e.returnValue=""}});
-function edit(n){
+function edit(n){if(n&&n.locked)return lockedView();
   const lockCat=!n&&newCat!==null;const startCat=newCat!==null?newCat:(F.cat||"");newCat=null;
   const isNew=!n;n=n||{title:"",category:startCat,tags:F.tag?[F.tag]:[],status:"정리중",source:"",body:""};
-  const cats=[...new Set(notes.map(catOf))].sort();
+  const cats=[...new Set(notes.map(catOf))].filter(c=>c!==LOCKCAT).sort();
   main.innerHTML=`<div class="sheet"><div class="hd"><h1>${isNew?"새 노트":"노트 편집"}</h1>${lockCat?`<span class="hint">${esc(startCat.split("/").join(" › "))}에 추가</span>`:""}</div>
   <form class="ed" id="ef" novalidate>
   <label>제목<input id="eT" value="${esc(n.title)}" placeholder="예: Flow Matching의 학습 목표"></label>
@@ -603,6 +622,7 @@ function edit(n){
   <label>태그 (쉼표로 구분)<input id="eG" value="${esc((n.tags||[]).join(", "))}" placeholder="ODE, 생성모델"></label>
   <label>상태<select id="eS">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select></label>
   <label>출처<input id="eR" value="${esc(n.source)}" placeholder="Claude 대화 (날짜)"></label></div>
+  <label class="pchk"><input type="checkbox" id="eP" ${n.private?"checked":""}><span><b>비공개 노트</b> — 제목·카테고리·태그·본문과 이 노트에 넣는 이미지를 비밀번호로 암호화해서 저장해요. 공개로 저장했던 적이 있는 노트는 이전 내용이 저장소 기록에 남아 있어요.</span></label>
   <p class="hint">Claude가 정리한 마크다운을 본문에 그대로 붙여 넣으면 맨 위 --- 사이의 제목·카테고리·태그·상태가 자동으로 채워져요. 수식은 $…$ (<button type="button" class="linkb" data-panel>수식 가이드 열기</button>), 노트 링크는 [[제목]]. 다른 노트를 보면서 쓰려면 <button type="button" class="linkb" data-ppick>노트 옆에 띄우기</button>. 미리보기의 이미지를 누르면 크기를 바꿀 수 있어요.</p>
   <div class="split"><div class="bodyc"><span class="lbl">본문 (마크다운)</span><div class="tbw"><div class="tb" role="toolbar" aria-label="서식">
 <span class="tg"><button type="button" data-md="h1" title="큰 제목">제목1</button><button type="button" data-md="h2" title="제목">제목2</button><button type="button" data-md="h3" title="작은 제목">제목3</button></span>
@@ -616,7 +636,7 @@ function edit(n){
   <div class="acts eacts"><button class="btn pri" type="submit" title="저장하고 노트 화면으로">저장</button><button class="btn" type="button" id="eQ" title="쓰던 화면에 머문 채로 저장 (Ctrl+S)">중간 저장</button><button class="btn" type="button" id="eX">취소</button><span class="qinfo" id="qInfo" aria-live="polite"></span></div></form></div>`;
   const B=$("#eB"),pv=$("#pv");let t;setupToolbar(B);imgSizer(B,pv);
   const prev=()=>{pv.innerHTML=renderMd(B.value)||'<p class="hint">본문을 쓰면 여기에 보여요.</p>';decorate(pv)};prev();
-  const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category&&!lockCat)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
+  const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category&&!lockCat)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;if(o.private==="true")$("#eP").checked=true;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
   B.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(prev,250)});
   B.addEventListener("paste",()=>setTimeout(()=>{applyFM();prev()},0));
   $("#eX").onclick=()=>go(n.id||"notes");
@@ -626,7 +646,7 @@ function edit(n){
     const title=$("#eT").value.trim();if(!title){$("#eE").textContent="제목을 입력해 주세요.";$("#eT").focus();return null}
     const dup=notes.find(x=>x.id!==n.id&&x.title.trim().toLowerCase()===title.toLowerCase());if(dup){$("#eE").textContent="같은 제목의 노트가 이미 있어요. [[링크]]가 헷갈리지 않도록 제목을 바꿔 주세요.";return null}
     const now=new Date().toISOString();
-    return {...n,id:n.id||"n-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,category:$("#eC").value.trim().replace(/\s*\/\s*/g,"/"),tags:$("#eG").value.split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean),status:$("#eS").value,source:$("#eR").value.trim(),body:B.value,created:n.created||now,updated:now}};
+    return {...n,id:n.id||"n-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,category:$("#eC").value.trim().replace(/\s*\/\s*/g,"/"),tags:$("#eG").value.split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean),status:$("#eS").value,source:$("#eR").value.trim(),body:B.value,created:n.created||now,updated:now,private:$("#eP").checked,locked:false}};
   let qBusy=false;
   const quick=async()=>{if(qBusy)return;const v=collect();if(!v)return;
     if(!connected()){openSettings("노트를 저장하려면 먼저 GitHub 저장소를 연결해 주세요. 쓰던 내용은 이 화면에 그대로 있어요.");return}
@@ -645,13 +665,69 @@ async function gh(path,opt={}){
   return r}
 const b64=t=>{const b=new TextEncoder().encode(t);let o="";for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(o)};
 async function fileSha(path){const r=await gh(`/contents/${path}?ref=${encodeURIComponent(CFG.branch)}`);if(r.status===404)return null;return (await r.json()).sha}
-function merge(){const m=new Map(base.map(n=>[n.id,n]));for(const [id,p] of Object.entries(pending)){if(p.note)m.set(id,p.note);else m.delete(id)}notes=[...m.values()].map(n=>({...n,status:normSt(n.status)}));
+/* ---------- 비공개 노트 (암호화) ---------- */
+const ENC="SNENC1:",VCHK="study-note-vault-v1",LOCKCAT="잠긴 비공개 노트";
+let VAULT=null,KEY=null;const DEC=new Map();
+const b64u8=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function deriveKey(pass,salt,iter){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:iter,hash:"SHA-256"},k,{name:"AES-GCM",length:256},true,["encrypt","decrypt"])}
+async function encBytes(u8,key=KEY){const iv=crypto.getRandomValues(new Uint8Array(12));return {iv,ct:new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,u8))}}
+async function encText(t,key=KEY){const {iv,ct}=await encBytes(new TextEncoder().encode(t),key);return ENC+b64buf(iv)+":"+b64buf(ct)}
+async function decText(t,key=KEY){const [iv,ct]=t.slice(ENC.length).split(":");return new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:b64u8(iv)},key,b64u8(ct)))}
+const isEnc=n=>n&&n.private&&String(n.body||"").startsWith(ENC);
+async function decryptAll(){if(!KEY)return;const src=[...base,...Object.values(pending).map(p=>p.note).filter(Boolean)];
+  for(const n of src){if(!isEnc(n)||DEC.has(n.body))continue;try{DEC.set(n.body,JSON.parse(await decText(n.body)))}catch(e){}}}
+async function setKey(key,rem){KEY=key;const raw=b64buf(new Uint8Array(await crypto.subtle.exportKey("raw",key)));
+  try{localStorage.removeItem("sn-key");sessionStorage.removeItem("sn-key");(rem?localStorage:sessionStorage).setItem("sn-key",raw)}catch(e){}
+  await decryptAll();merge()}
+async function restoreKey(){let raw=null;try{raw=localStorage.getItem("sn-key")||sessionStorage.getItem("sn-key")}catch(e){}
+  if(!raw||!VAULT)return;try{const key=await crypto.subtle.importKey("raw",b64u8(raw),{name:"AES-GCM"},true,["encrypt","decrypt"]);if(await decText(VAULT.check,key)!==VCHK)throw 0;KEY=key;await decryptAll()}
+  catch(e){try{localStorage.removeItem("sn-key");sessionStorage.removeItem("sn-key")}catch(x){}}}
+function lockAll(){KEY=null;try{localStorage.removeItem("sn-key");sessionStorage.removeItem("sn-key")}catch(e){}DEC.clear();
+  for(const k in IMGCACHE)if(k.endsWith(".enc")){URL.revokeObjectURL(IMGCACHE[k]);delete IMGCACHE[k]}merge();route();toast("비공개 노트를 잠갔어요")}
+async function fetchRemoteVault(){if(!connected())return null;try{const r=await gh(`/contents/vault.json?ref=${encodeURIComponent(CFG.branch)}`);if(r.status===404)return null;
+  const j=await r.json();return JSON.parse(new TextDecoder().decode(b64u8(String(j.content||"").replace(/\s/g,""))))}catch(e){return null}}
+async function createVault(pass,rem){const salt=crypto.getRandomValues(new Uint8Array(16)),iter=600000,key=await deriveKey(pass,salt,iter);
+  const v={v:1,salt:b64buf(salt),iter,check:await encText(VCHK,key)};
+  const r=await gh("/contents/vault.json",{method:"PUT",body:JSON.stringify({message:"비공개 노트 금고 만들기",content:b64(JSON.stringify(v,null,2)+"\n"),branch:CFG.branch})});
+  if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");VAULT=v;LS.set("sn-vault",v);await setKey(key,rem)}
+async function unlock(pass,rem){const key=await deriveKey(pass,b64u8(VAULT.salt),VAULT.iter||600000);
+  let ok=false;try{ok=await decText(VAULT.check,key)===VCHK}catch(e){}if(!ok)throw new Error("비밀번호가 맞지 않아요.");await setKey(key,rem)}
+let vkResolve=null;
+function askKey(reason){return new Promise(async res=>{
+  if(!VAULT){const rv=await fetchRemoteVault();if(rv){VAULT=rv;LS.set("sn-vault",rv)}}
+  const setup=!VAULT;$("#vkT").textContent=setup?"비공개 노트 비밀번호 만들기":"비공개 노트 잠금 해제";
+  $("#vkMsg").textContent=setup?"이 비밀번호로 비공개 노트를 암호화해요. 잊어버리면 누구도 비공개 노트를 되살릴 수 없으니 꼭 따로 적어 두세요.":(reason||"비공개 노트 비밀번호를 입력해 주세요.");
+  $("#vk2w").hidden=!setup;$("#vk1").value="";$("#vk2").value="";$("#vkE").textContent="";$("#vkOk").textContent=setup?"만들기":"잠금 해제";$("#vkOk").disabled=false;
+  $("#vkM").hidden=false;$("#vk1").focus();vkResolve=v=>{$("#vkM").hidden=true;vkResolve=null;res(v)}})}
+$("#vkX").onclick=()=>vkResolve&&vkResolve(false);
+$("#vkF").onsubmit=async e=>{e.preventDefault();const p1=$("#vk1").value,err=$("#vkE"),setup=!$("#vk2w").hidden,rem=$("#vkR").checked;
+  if(!p1){err.textContent="비밀번호를 입력해 주세요.";return}
+  if(setup){if(p1.length<8){err.textContent="8자 이상으로 정해 주세요.";return}if(p1!==$("#vk2").value){err.textContent="두 비밀번호가 달라요.";return}
+    if(!connected()){err.textContent="비밀번호를 만들려면 먼저 GitHub 저장소를 연결해 주세요.";return}}
+  $("#vkOk").disabled=true;err.textContent=setup?"만드는 중…":"확인하는 중…";
+  try{if(setup)await createVault(p1,rem);else await unlock(p1,rem);err.textContent="";vkResolve&&vkResolve(true)}catch(x){err.textContent=x.message;$("#vkOk").disabled=false}};
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-vault]");if(!b)return;
+  if(b.dataset.vault==="lock")lockAll();else if(await askKey()){route();toast("잠금을 풀었어요")}});
+async function loadEncImg(img,src){try{let r=await fetch(src).catch(()=>null);
+    if(!r||!r.ok)r=await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(CFG.owner)}/${encodeURIComponent(CFG.repo)}/${encodeURIComponent(CFG.branch||"main")}/${src}`);
+    if(!r.ok)throw 0;const u=new Uint8Array(await r.arrayBuffer());const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},KEY,u.slice(12));
+    const ext=src.replace(/\.enc$/,"").split(".").pop();IMGCACHE[src]=URL.createObjectURL(new Blob([pt],{type:{png:"image/png",jpg:"image/jpeg",gif:"image/gif",webp:"image/webp",svg:"image/svg+xml"}[ext]||"image/png"}));img.src=IMGCACHE[src]}
+  catch(e){const sp=document.createElement("span");sp.className="lockimg";sp.textContent="이미지를 열 수 없어요";img.replaceWith(sp)}}
+function lockedView(){main.innerHTML=`<div class="sheet"><div class="locked"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><h1 style="margin:0">비공개 노트</h1><p class="hint">이 노트는 암호화되어 있어요. 비밀번호로 잠금을 풀면 볼 수 있어요.</p><button class="btn pri" data-vault="unlock">잠금 해제</button></div></div>`}
+function merge(){const m=new Map(base.map(n=>[n.id,n]));for(const [id,p] of Object.entries(pending)){if(p.note)m.set(id,p.note);else m.delete(id)}
+  notes=[...m.values()].map(n=>{n={...n,status:normSt(n.status)};if(!isEnc(n))return n;const d=DEC.get(n.body);
+    return d?{...n,...d,private:true,locked:false}:{...n,title:LOCKCAT,category:LOCKCAT,tags:[],source:"",locked:true}});
   const k=Object.keys(pending).length;banner(k?`방금 바꾼 노트 ${k}개가 사이트에 반영되는 중이에요. 보통 1~2분 걸려요.`:"")}
 function mark(id,note){pending[id]={note,ts:new Date().toISOString()};LS.set("sn-pending",pending);merge()}
 let busyNow=false;
-async function putNote(v,msg){const path=`notes/${v.id}.md`;const sha=await fileSha(path);
-  const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:msg||((sha?"노트 수정: ":"노트 추가: ")+v.title),content:b64(toMd(v)),branch:CFG.branch,...(sha?{sha}:{})})});
-  if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");mark(v.id,v)}
+async function putNote(v,msg){const path=`notes/${v.id}.md`;if(v.locked)throw new Error("잠긴 노트는 잠금을 푼 뒤에 바꿀 수 있어요");let file=v;
+  if(v.private){if(!KEY&&!(await askKey("비공개 노트는 암호화해서 저장해요. 비밀번호를 입력해 주세요.")))throw new Error("비밀번호를 입력해야 비공개 노트를 저장할 수 있어요");
+    const plain={title:v.title,category:v.category||"",tags:v.tags||[],source:v.source||"",body:v.body||""},body=await encText(JSON.stringify(plain));
+    file={id:v.id,title:"비공개 노트",category:"",tags:[],source:"",status:v.status,created:v.created,updated:v.updated,private:true,body};DEC.set(body,plain)}
+  const sha=await fileSha(path);
+  const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:v.private?(sha?"비공개 노트 수정":"비공개 노트 추가"):(msg||((sha?"노트 수정: ":"노트 추가: ")+v.title)),content:b64(toMd(file)),branch:CFG.branch,...(sha?{sha}:{})})});
+  if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");mark(v.id,file)}
 const normCat=c=>c.split("/").map(x=>x.trim()).filter(Boolean).join("/");
 function openCat(mode,path){const m=$("#catM");m.dataset.mode=mode;m.dataset.path=path||"";$("#cErr").textContent="";
   if(mode==="new"){$("#cT").textContent="새 카테고리";$("#cMsg").textContent="카테고리를 정하면 그 카테고리의 새 노트 작성 화면으로 이동해요. 노트를 저장하면 카테고리가 생겨요.";$("#cI").value=F.cat?F.cat+"/":"";$("#cOk").textContent="새 노트 쓰기"}
@@ -682,7 +758,7 @@ async function remove(id){
   if(!connected()){openSettings("노트를 삭제하려면 먼저 GitHub 저장소를 연결해 주세요.");return}
   const n=find(id),path=`notes/${id}.md`;
   try{const sha=await fileSha(path);
-    if(sha){await gh(`/contents/${path}`,{method:"DELETE",body:JSON.stringify({message:"노트 삭제: "+(n?n.title:id),sha,branch:CFG.branch})})}
+    if(sha){await gh(`/contents/${path}`,{method:"DELETE",body:JSON.stringify({message:n&&n.private?"비공개 노트 삭제":"노트 삭제: "+(n?n.title:id),sha,branch:CFG.branch})})}
     mark(id,null);toast("삭제했어요");go("notes")}
   catch(e){toast("삭제하지 못했어요: "+e.message)}}
 function updConn(){const b=$("#ghBtn");b.textContent=connected()?"GitHub 연결됨":"GitHub 연결";b.classList.toggle("on",connected())}
@@ -859,6 +935,7 @@ function renderPanel(){const p=$("#lxPanel");if(p.hidden)return;
       $("#pkL").innerHTML=L.length?L.map(n=>`<button class="pk" data-ptab="${esc(n.id)}"><b>${esc(n.title)}</b><span>${esc(catOf(n).split("/").join(" › "))}${PT.tabs.includes(n.id)?" · 이미 열려 있음":""}</span></button>`).join(""):'<p class="hint">띄울 노트가 없어요.</p>'};
     draw();$("#pkQ").addEventListener("input",draw);$("#pkQ").focus();return}
   const n=find(A);if(!n){np.innerHTML='<p class="hint">노트를 불러오는 중…</p>';return}
+  if(n.locked){npSig="";np.innerHTML='<div class="locked"><p class="hint">잠긴 비공개 노트예요.</p><button class="btn" data-vault="unlock">잠금 해제</button></div>';return}
   const sig=n.id+"|"+n.updated+"|"+n.title+"|"+n.status+"|"+n.category;if(sig===npSig)return;npSig=sig;const keep=np.scrollTop;
   const cat=catOf(n).split("/");
   np.innerHTML=`<nav class="crumb">${cat.map((c,i)=>`${i?"›":""}<span>${esc(c)}</span>`).join("")}</nav><h2 class="np-t">${esc(n.title)}</h2>
@@ -908,11 +985,11 @@ addEventListener("hashchange",async()=>{const now=location.hash.slice(1);
     if(await confirmBox("저장하지 않은 내용이 있어요","이 화면을 떠나면 마지막 저장 뒤에 쓴 내용이 사라져요. 그래도 떠날까요?")){editorDirty=false;location.hash=target}return}
   route()});
 const mq=matchMedia("(max-width:860px)");const syncSide=()=>{$("#side").open=!mq.matches};syncSide();mq.addEventListener("change",syncSide);
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="Escape"&&!$("#catM").hidden)$("#catM").hidden=true;if(e.key==="Escape"&&!$("#prM").hidden)$("#prM").hidden=true;if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="Escape"&&!$("#catM").hidden)$("#catM").hidden=true;if(e.key==="Escape"&&!$("#prM").hidden)$("#prM").hidden=true;if(e.key==="Escape"&&!$("#vkM").hidden)$("#vkX").click();if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
 
 (async()=>{
   try{const r=await fetch("notes.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);
-    const j=await r.json();base=Array.isArray(j.notes)?j.notes:[];const g=j.generated||"",day=new Date(Date.now()-864e5).toISOString();
+    const j=await r.json();base=Array.isArray(j.notes)?j.notes:[];VAULT=j.vault||LS.get("sn-vault",null);if(j.vault)LS.set("sn-vault",j.vault);await restoreKey();const g=j.generated||"",day=new Date(Date.now()-864e5).toISOString();
     for(const id in pending){if((g&&pending[id].ts<g)||pending[id].ts<day)delete pending[id]}LS.set("sn-pending",pending);merge()}
   catch(e){base=[];merge();banner("notes.json을 불러오지 못했어요 ("+e.message+"). GitHub Actions 배포가 끝났는지 확인해 주세요.")}
   ready=true;updConn();route()})();

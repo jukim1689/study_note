@@ -149,6 +149,7 @@ article.sheet{background-image:none}
 .ip-row button{height:32px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:13px}.ip-row button.on,.ip-row button:hover{border-color:var(--blue);color:var(--blue)}
 .ip-sl{display:flex;align-items:center;gap:10px}.ip-sl input{flex:1;accent-color:var(--blue)}.ip-sl span{min-width:44px;text-align:right;font-size:13px;color:var(--mut)}
 .imgpop code{font:12px "JetBrains Mono",monospace;background:var(--code);padding:0 4px;border-radius:4px}
+.prose .blank{height:1.65em}
 .prose .fs-sm{font-size:.85em}.prose .fs-lg{font-size:1.25em}.prose .fs-xl{font-size:1.5em;line-height:1.35}
 .prose h2{font-size:24px;margin:34px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .prose h3{font-size:19px;margin:24px 0 8px}
@@ -382,6 +383,7 @@ function renderMd(src){
   const math=[],K=(t,d)=>{try{return window.katex?katex.renderToString(t,{displayMode:d,throwOnError:false}):esc(t)}catch(e){return esc(t)}};
   const parts=String(src||"").split(/(```[\s\S]*?```|`[^`\n]*`)/g);
   for(let i=0;i<parts.length;i+=2){parts[i]=parts[i]
+    .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g,m=>{const k=m.split("\n").length-2;return "\n\n"+'<div class="blank"></div>\n\n'.repeat(k-1)})
     .replace(/\\\$/g,"QQDOLLARQQ")
     .replace(/\$\$([\s\S]+?)\$\$/g,(m,t)=>{math.push(K(t,true));return "\n\nQQMATH"+(math.length-1)+"QQ\n\n"})
     .replace(/\$([^\s$](?:[^$\n]*?[^\s$])?)\$/g,(m,t)=>{math.push(K(t,false));return "QQMATH"+(math.length-1)+"QQ"})

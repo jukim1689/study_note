@@ -5,7 +5,7 @@ tags: []
 status: 정리중
 source: 
 created: 2026-12-08T12:33:38.480Z
-updated: 2026-12-08T12:33:49.439Z
+updated: 2026-12-09T01:50:44.211Z
 ---
 
 # Flow Matching Video Paper: Prof. Kim 코멘트 정리

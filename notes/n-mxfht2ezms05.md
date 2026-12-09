@@ -5,7 +5,7 @@ tags: []
 status: 정리중
 source: 
 created: 2026-12-09T02:12:09.467Z
-updated: 2026-12-09T04:30:00.630Z
+updated: 2026-12-09T04:38:29.947Z
 ---
 
 # 1. Introduction 정리
@@ -114,3 +114,114 @@ cached feature를 써서 복원할 때는 시간 좌표가 두 개 생긴다.
 > **"늦게 도착해서 자기 프레임에는 못 쓴 데이터를 버리지 말고, 과거 context(KV cache)를 고치는 데 써서 아직 재생되지 않은 현재 프레임 복원을 개선하자. 대신 deadline과 연산 예산 안에서 flow를 어디서부터 다시 계산할지(continuation vs. replay) 잘 골라야 한다."**
 
 기존 생성형 무선 비디오 연구(WVSC-D, AdaGenCom 등)가 "받은 관측값으로 잘 복원하기"에 집중했다면, 이 논문은 **"복원이 이미 진행 중일 때 뒤늦게 들어온 정보를 어떻게 반영하느냐"**라는 **시간 조율 문제**를 새로 제기했다는 점이 차별점이다.
+
+---
+
+
+# 2. Related Work 정리
+
+Related Work는 **A. 생성형 무선 영상 전송**, **B. Causal 비디오 생성**, **C. Deadline을 고려한 수신**의 세 갈래로 구성된다. 각 갈래는 Video LTT의 한 축에 대응한다.
+
+| 갈래 | Video LTT에서 대응하는 부분 |
+|---|---|
+| A. Generative Wireless Visual Transmission | **무엇으로** 복원하나 (생성형 수신기, LTT) |
+| B. Causal Video Generation | **어떻게** 이전 unit을 활용하나 (KV cache, flow time) |
+| C. Deadline-Aware Reception | **언제까지** 고칠 수 있나 (재생 deadline, 처리 시간) |
+
+---
+
+## 2.1 Generative Wireless Visual Transmission
+
+### (1) 학습 기반 통신: DeepJSCC 계열
+
+| 연구 | 핵심 |
+|---|---|
+| **DeepJSCC [10]** | 이미지를 채널 심볼로 직접 매핑하는 방식을 학습 (JSCC의 출발점) |
+| DeepJSCC-f [11] | Feedback 활용 |
+| Bandwidth-agile [12] | 대역폭 변화에 적응 |
+| Attention 기반 [13] | SNR 변화에 적응 |
+
+### (2) 비디오 JSCC: 시간 의존성 활용
+
+- **DeepWiVe [1], DVST [2], MDVSC [14]**는 프레임 간 시간 의존성(temporal dependence)을 이용해 코딩 효율을 높인다.
+- 이 중 **DeepWiVe는 Section VI 실험에서 baseline**으로 쓰인다.
+
+### (3) 생성형 수신기: 시각적 prior를 복원에 반영
+
+**이미지 전송:**
+
+| 연구 | 방식 |
+|---|---|
+| Generative JSCC [3] | 사전학습된 이미지 prior 사용 |
+| CDDM [15] | Diffusion으로 채널 노이즈 제거 |
+| DiffJSCC [16], SGD-JSCC [17] | 복원된 feature로 생성 과정을 guide |
+
+**Flow 기반 디코딩 (이 논문과 가장 가까운 계열):**
+
+| 연구 | 방식 |
+|---|---|
+| **Image LTT [9]** | 채널 노이즈 수준에 맞는 위치에서 flow 시작 (Video LTT의 직접적인 기반) |
+| Realization-coupled bridge FM [18] | 채널이 만든 상태에서 출발하는 transport를 학습 |
+| DriftDecode [5] | 효율적인 디테일 복원으로 inference 비용 절감 |
+
+**비디오 전송:**
+
+| 연구 | 방식 |
+|---|---|
+| **WVSC-D [4]** | 생성 모델로 multi-frame 보상 (**실험 baseline**) |
+| Goal-oriented [19] | Keyframe 복원 + 보간(interpolation) |
+| AdaGenCom [20] | 채널에 적응하는 긴 비디오 생성 |
+
+### 이 논문과의 차이
+
+> 기존 방법들은 **받은 관측값으로 복원하는 것**에 집중했다. Video LTT는 여기에 더해 **이후 unit의 복원이 이미 시작된 뒤에 도착한 관측값**까지 다룬다.
+
+---
+
+## 2.2 Causal Video Generation
+
+복원 진행 상황을 표현하고 이전 unit의 feature를 재사용하는 메커니즘을 제공하는 생성 모델 연구들이다.
+
+| 연구 | 핵심 | Video LTT에서의 역할 |
+|---|---|---|
+| **Flow Matching [6]** | 노이즈에서 데이터로 가는 연속 transport | Flow time τ의 이론적 기반 |
+| **Rectified Flow [21]** | 직선 경로 transport | 실제로 쓰는 경로 (α(τ)=τ, β(τ)=1−τ) |
+| **Wan [7]** | Flow 기반 비디오 생성 모델 | **실험 backbone** (Wan2.1 1.3B, frozen) |
+| **Diffusion Forcing [22]** | 시퀀스 위치마다 서로 다른 denoising 상태 허용 | 이전 unit 토큰은 τ=1, 현재 unit은 τ로 따로 지정하는 근거 |
+| **Self-Forcing [8]** | Causal KV cache로 autoregressive 생성 | 이전 unit의 KV feature를 cache해 재사용하는 구조 |
+
+### 이 논문과의 차이
+
+> Video LTT는 이 메커니즘들을 바탕으로, **cached feature 갱신(video time)**과 **flow 궤적 위의 continuation/replay(flow time)**를 조율한다. 기존 causal 생성 모델은 cache가 **나중에 수정되는** 상황을 고려하지 않는다.
+
+---
+
+## 2.3 Deadline-Aware Reception
+
+수신 deadline에 따라 어떤 정보가 아직 재생되지 않은 비디오를 개선할 수 있는지가 정해진다.
+
+| 연구 | 핵심 |
+|---|---|
+| **Late retransmission [23]** (Rhee, 1998) | 늦게 재전송된 데이터로 **reference frame**을 개선 (전통 코덱에서 late data를 쓰는 아이디어) |
+| **RD-optimized streaming [24]** (Chou & Miao) | 패킷 의존성, deadline, 전달 통계를 고려한 rate-distortion 최적화 |
+| Latency-aware generative SemCom [25] | 생성형 semantic 통신에서 전송·복원 지연을 고려한 전송 및 전력 할당 |
+| Computation-efficient transceivers [26][27] | Semantic/task-oriented 송수신기의 연산 요구량 절감 |
+
+### 이 논문과의 차이
+
+> Video LTT는 **late data가 도착한 뒤 수신기 쪽 correction**에 집중한다.
+> - 남은 재생 시간과 허용된 추가 처리 시간 안에서 **cached state 갱신 + flow replay를 함께 선택**한다.
+> - **Timely correction 확률**을 분석한다.
+
+---
+
+## 💡 Related Work 핵심 요약
+
+> Video LTT는 세 분야의 교집합에 있다.
+> - **생성형 JSCC** (특히 Image LTT)에서 → 채널 보정 flow 복원
+> - **Causal 비디오 생성** (Self-Forcing, Diffusion Forcing)에서 → KV cache와 토큰별 flow 좌표
+> - **Deadline-aware 스트리밍** (late retransmission, RD streaming)에서 → late data 활용과 deadline 제약
+>
+> 각 분야는 따로 연구되어 왔지만, **"생성형 수신기가 복원 중일 때 late data로 cache를 고치고 flow를 어디서부터 다시 계산할지"**를 다룬 연구는 없었다는 것이 저자들의 포지셔닝이다.
+
+**참고 (실험과 연결):** Related Work에 나온 연구 중 **DeepWiVe [1]**, **WVSC-D [4]**가 baseline으로, **Wan [7]**이 backbone으로 실험에 쓰인다. 나머지 baseline인 H.265 [29]는 Related Work가 아니라 실험 섹션에서 소개된다.

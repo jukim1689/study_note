@@ -5,7 +5,7 @@ tags: []
 status: 정리중
 source: 
 created: 2026-12-09T04:50:20.110Z
-updated: 2026-12-09T05:12:43.943Z
+updated: 2026-12-09T05:12:56.559Z
 ---
 
 # 3. System Model and Video LTT Formulation 정리

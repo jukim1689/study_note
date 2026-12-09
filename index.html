@@ -588,9 +588,10 @@ function imgSizer(B,pv){const pop=$("#imgPop");let cur=null;
     show(img.dataset.size||"");e.stopPropagation()});
   pop.addEventListener("click",e=>{const b=e.target.closest("[data-isz]");if(b)apply(b.dataset.isz);e.stopPropagation()});
   $("#ipR").addEventListener("input",e=>apply(e.target.value+"%"));
-  document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target))close()});
+  let downIn=false;document.addEventListener("pointerdown",e=>{downIn=pop.contains(e.target)||(e.target.closest&&!!e.target.closest("#pv img"))},true);
+  document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!downIn)close();downIn=false});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden)close()});
-  pv.addEventListener("scroll",close);addEventListener("hashchange",close)}
+  addEventListener("hashchange",close)}
 function setupToolbar(B){
   $("#imgIn").onchange=e=>{const fs=[...e.target.files];e.target.value="";uploadMany(fs,B)};
   B.addEventListener("paste",e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith("image/"));if(fs.length){e.preventDefault();e.stopImmediatePropagation();uploadMany(fs,B)}});

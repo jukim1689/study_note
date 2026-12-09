@@ -142,6 +142,7 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .prose{max-width:min(100%,1080px);font-size:var(--fs,17px)}
 article.sheet{background-image:none}
 .prose h1{font-size:30px;margin:30px 0 12px}
+.prose img{display:block;max-width:100%;height:auto;margin:14px 0;border-radius:6px;border:1px solid var(--line)}
 .prose .fs-sm{font-size:.85em}.prose .fs-lg{font-size:1.25em}.prose .fs-xl{font-size:1.5em;line-height:1.35}
 .prose h2{font-size:24px;margin:34px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .prose h3{font-size:19px;margin:24px 0 8px}
@@ -177,7 +178,7 @@ article.sheet{background-image:none}
 .tg{display:flex;gap:2px}.tg+.tg{padding-left:8px;border-left:1px solid var(--line)}
 .tb button{min-width:34px;height:34px;padding:0 8px;border:0;border-radius:7px;background:none;font-size:13px;white-space:nowrap}
 .tb button:hover{background:var(--blue2);color:var(--blue)}
-.tbsel{height:34px;border:0;border-radius:7px;background:none;font-size:13px;padding:0 6px;color:inherit}.tbsel:hover{background:var(--blue2)}
+.ed .tbsel{width:auto;min-height:0;height:34px;border:0;border-radius:7px;background:none;font-size:13px;padding:0 6px;color:inherit}.tbsel:hover{background:var(--blue2)}
 .tbpop{position:absolute;left:0;top:calc(100% + 6px);display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:0 12px 30px -16px rgba(0,0,0,.4)}
 .tbpop[hidden]{display:none}.tbpop label{display:grid;gap:2px;font-size:13px}.tbpop input{width:80px;min-height:40px}.tbpop .btn{height:40px}
 .pv{border:1px solid var(--line);border-radius:10px;padding:4px 18px;background:var(--paper);max-height:620px;overflow:auto}
@@ -379,6 +380,9 @@ function renderMd(src){
   let html=DOMPurify.sanitize(marked.parse(parts.join(""),{gfm:true,breaks:true}));
   return html.replace(/QQMATH(\d+)QQ/g,(m,i)=>math[+i]||"").replace(/QQDOLLARQQ/g,"$")}
 function decorate(el){
+  el.querySelectorAll("img").forEach(img=>{const src=img.getAttribute("src")||"";img.loading="lazy";if(!/^images\//.test(src))return;
+    if(IMGCACHE[src]){img.src=IMGCACHE[src];return}
+    img.addEventListener("error",()=>{if(img.dataset.r||!CFG.owner||!CFG.repo)return;img.dataset.r="1";img.src=`https://raw.githubusercontent.com/${encodeURIComponent(CFG.owner)}/${encodeURIComponent(CFG.repo)}/${encodeURIComponent(CFG.branch||"main")}/${src}`})});
   el.querySelectorAll("pre").forEach(p=>{const w=document.createElement("div");w.className="cb";p.replaceWith(w);w.append(p);
     const b=document.createElement("button");b.className="cp";b.type="button";b.textContent="복사";b.onclick=()=>copy(p.innerText,"코드를 복사했어요");w.append(b);
     const c=p.querySelector("code");if(c&&window.hljs){try{hljs.highlightElement(c)}catch(e){}}})}
@@ -497,6 +501,7 @@ function mdAct(B,k){switch(k){
   case "wiki":return mdWrap(B,"[[","]]","노트 제목");
   case "m":return mdWrap(B,"$","$","x^2");
   case "mm":{const sel=B.value.slice(B.selectionStart,B.selectionEnd)||"x^2";return mdBlock(B,"$$\n"+sel+"\n$$",3,3+sel.length)}
+  case "img":return $("#imgIn").click();
   case "table":{const p=$("#tbPop");p.hidden=false;$("#tpR").focus();$("#tpR").select();return}}}
 function mdSize(B,k){const v=B.value;let a=B.selectionStart,b=B.selectionEnd;
   const open=/<span class="fs-(sm|lg|xl)">$/.exec(v.slice(0,a)),close=v.slice(b).startsWith("</span>");
@@ -506,7 +511,33 @@ function mdSize(B,k){const v=B.value;let a=B.selectionStart,b=B.selectionEnd;
   if(!sel){const ph="크기를 바꿀 글자";const t=`<span class="fs-${k}">${ph}</span>`;mdInsert(B,t,20,20+ph.length);return}
   const out=sel.split("\n").map(l=>{if(!l.trim())return l;const m=/^(\s*(?:#{1,6}\s+|[-*+] \[[ xX]\] |[-*+] |\d+[.)] |> )?)(.*)$/.exec(l);return m[1]+`<span class="fs-${k}">${m[2]}</span>`}).join("\n");
   mdInsert(B,out,0,out.length)}
+const IMGCACHE={};
+const b64buf=u8=>{let o="";for(let i=0;i<u8.length;i+=0x8000)o+=String.fromCharCode(...u8.subarray(i,i+0x8000));return btoa(o)};
+async function shrink(file){if(!/^image\/(png|jpeg|webp)$/.test(file.type)||!window.createImageBitmap)return file;
+  try{const bm=await createImageBitmap(file),M=2000,k=Math.min(1,M/Math.max(bm.width,bm.height));if(k>=1)return file;
+    const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d").drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),file.type,.9))}catch(e){return file}}
+async function uploadImage(file,B){
+  if(!connected()){openSettings("이미지를 넣으려면 먼저 GitHub 저장소를 연결해 주세요.");return}
+  const ext={"image/png":"png","image/jpeg":"jpg","image/gif":"gif","image/webp":"webp","image/svg+xml":"svg"}[file.type];
+  if(!ext){toast("PNG, JPG, GIF, WebP, SVG 이미지만 넣을 수 있어요");return}
+  const blob=await shrink(file);if(blob.size>20e6){toast("이미지가 너무 커요. 20MB 이하로 넣어 주세요.");return}
+  const d=new Date(),p2=x=>String(x).padStart(2,"0"),path=`images/${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}-${Math.random().toString(36).slice(2,6)}.${ext}`;
+  const name=((file.name||"").replace(/\.[^.]+$/,"").replace(/[\[\]()]/g,"").trim())||"이미지";
+  const ph=`![업로드 중… ${name} ${path.slice(-8)}]()`;const v=B.value,a=B.selectionStart;
+  const pre=a===0||v[a-1]==="\n"?"":"\n";mdInsert(B,pre+ph+"\n");
+  const swap=t=>{const i=B.value.indexOf(ph);if(i<0)return;const keep=B.selectionStart;B.setRangeText(t,i,i+ph.length,"preserve");const d2=t.length-ph.length;if(keep>i)B.setSelectionRange(keep+d2,keep+d2);B.dispatchEvent(new Event("input"))};
+  try{const u8=new Uint8Array(await blob.arrayBuffer());
+    const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:"이미지 추가: "+name,content:b64buf(u8),branch:CFG.branch})});
+    if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");
+    IMGCACHE[path]=URL.createObjectURL(blob);swap(`![${name}](${path})`);toast("이미지를 넣었어요")}
+  catch(e){swap("");toast("이미지를 올리지 못했어요: "+e.message)}}
+async function uploadMany(files,B){for(const f of files)await uploadImage(f,B)}
 function setupToolbar(B){
+  $("#imgIn").onchange=e=>{const fs=[...e.target.files];e.target.value="";uploadMany(fs,B)};
+  B.addEventListener("paste",e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith("image/"));if(fs.length){e.preventDefault();e.stopImmediatePropagation();uploadMany(fs,B)}});
+  B.addEventListener("dragover",e=>{if([...e.dataTransfer.types].includes("Files"))e.preventDefault()});
+  B.addEventListener("drop",e=>{const fs=[...e.dataTransfer.files].filter(f=>f.type.startsWith("image/"));if(!fs.length)return;e.preventDefault();B.focus();uploadMany(fs,B)});
   $("#tbSize").addEventListener("change",e=>{const k=e.target.value;e.target.value="";if(k)mdSize(B,k)});
   document.querySelector(".tb").addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault()});
   document.querySelector(".tb").addEventListener("click",e=>{const b=e.target.closest("[data-md]");if(b)mdAct(B,b.dataset.md)});
@@ -539,9 +570,9 @@ function edit(n){
 <span class="tg"><button type="button" data-md="b" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-md="i" title="기울임 (Ctrl+I)"><i>I</i></button><button type="button" data-md="s" title="취소선"><s>S</s></button><button type="button" data-md="code" title="코드">&lt;/&gt;</button></span>
 <span class="tg"><select class="tbsel" id="tbSize" title="선택한 글자의 크기" aria-label="선택한 글자의 크기"><option value="">글자 크기</option><option value="sm">작게</option><option value="lg">크게</option><option value="xl">아주 크게</option><option value="x">원래대로</option></select></span>
 <span class="tg"><button type="button" data-md="ul" title="글머리표 목록">• 목록</button><button type="button" data-md="ol" title="번호 목록">1. 목록</button><button type="button" data-md="task" title="체크리스트">체크</button><button type="button" data-md="quote" title="인용">인용</button></span>
-<span class="tg"><button type="button" data-md="table" title="표 넣기">표</button><button type="button" data-md="pre" title="코드 블록">코드 블록</button><button type="button" data-md="hr" title="구분선">구분선</button></span>
+<span class="tg"><button type="button" data-md="img" title="이미지 넣기 (붙여넣기·끌어다 놓기도 돼요)">이미지</button><button type="button" data-md="table" title="표 넣기">표</button><button type="button" data-md="pre" title="코드 블록">코드 블록</button><button type="button" data-md="hr" title="구분선">구분선</button></span>
 <span class="tg"><button type="button" data-md="link" title="링크 (Ctrl+K)">링크</button><button type="button" data-md="wiki" title="다른 노트 링크">[[노트]]</button><button type="button" data-md="m" title="문장 속 수식 (Ctrl+M)">$수식$</button><button type="button" data-md="mm" title="한 줄 수식 (Ctrl+Shift+M)">$$수식$$</button></span>
-</div><div class="tbpop" id="tbPop" hidden><label>행<input id="tpR" type="number" min="1" max="30" value="3"></label><label>열<input id="tpC" type="number" min="1" max="12" value="3"></label><button type="button" class="btn pri" id="tpOk">표 넣기</button><button type="button" class="btn" id="tpX">취소</button></div></div><textarea id="eB" spellcheck="false" aria-label="본문">${esc(n.body)}</textarea></div><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
+</div><input type="file" id="imgIn" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" multiple hidden><div class="tbpop" id="tbPop" hidden><label>행<input id="tpR" type="number" min="1" max="30" value="3"></label><label>열<input id="tpC" type="number" min="1" max="12" value="3"></label><button type="button" class="btn pri" id="tpOk">표 넣기</button><button type="button" class="btn" id="tpX">취소</button></div></div><textarea id="eB" spellcheck="false" aria-label="본문">${esc(n.body)}</textarea></div><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
   <p class="err" id="eE"></p>
   <div class="acts eacts"><button class="btn pri" type="submit" title="저장하고 노트 화면으로">저장</button><button class="btn" type="button" id="eQ" title="쓰던 화면에 머문 채로 저장 (Ctrl+S)">중간 저장</button><button class="btn" type="button" id="eX">취소</button><span class="qinfo" id="qInfo" aria-live="polite"></span></div></form></div>`;
   const B=$("#eB"),pv=$("#pv");let t;setupToolbar(B);

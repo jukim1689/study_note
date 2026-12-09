@@ -60,4 +60,5 @@ fs.writeFileSync(
 for (const f of STATIC) {
   if (fs.existsSync(f)) fs.copyFileSync(f, path.join(OUT, f));
 }
+if (fs.existsSync("images")) fs.cpSync("images", path.join(OUT, "images"), { recursive: true });
 console.log(`notes.json: ${notes.length}개 노트`);

@@ -44,7 +44,7 @@ if (fs.existsSync(NOTES_DIR)) {
       title: meta.title || id,
       category: meta.category || "",
       tags,
-      status: meta.status || "정리중",
+      status: ["완료", "이해함"].includes(meta.status) ? "완료" : "정리중",
       source: meta.source || "",
       created,
       updated: meta.updated || created,
@@ -60,4 +60,5 @@ fs.writeFileSync(
 for (const f of STATIC) {
   if (fs.existsSync(f)) fs.copyFileSync(f, path.join(OUT, f));
 }
+if (fs.existsSync("images")) fs.cpSync("images", path.join(OUT, "images"), { recursive: true });
 console.log(`notes.json: ${notes.length}개 노트`);

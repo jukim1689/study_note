@@ -181,6 +181,32 @@ article.sheet{background-image:none}
 .modal[hidden]{display:none}
 .box{background:var(--paper);border-radius:14px;padding:22px;max-width:420px;width:100%}
 .box h3{margin:0 0 8px}
+.prr{display:grid;gap:6px;margin:6px 0 10px}.prr label,.prchk{display:flex!important;align-items:center;gap:8px;font-weight:400!important}
+.prr input,.prchk input{width:18px!important;min-height:18px!important;height:18px;margin:0;accent-color:var(--blue)}
+.prsecs{display:grid;gap:2px;max-height:300px;overflow:auto;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.prsecs label{display:flex!important;align-items:center;gap:8px;font-weight:400!important;min-height:32px}.prsecs .l3{padding-left:22px}.prsecs .l0{color:var(--mut)}
+.prsecs .tools{display:flex;gap:12px;font-size:13px;margin-bottom:4px}
+#printArea{display:none}
+@media print{
+  @page{margin:16mm 15mm}
+  body{background:#fff!important;color:#000!important}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;font-size:11pt;line-height:1.6}
+  #printArea .pa-h{margin-bottom:14pt;padding-bottom:8pt;border-bottom:1.5pt solid #000}
+  #printArea .pa-h h1{font-size:20pt;margin:0 0 4pt}
+  #printArea .pa-m{font-size:9pt;color:#444}
+  #printArea .prose{max-width:none;font-size:11pt}
+  #printArea .prose h1{font-size:17pt}#printArea .prose h2{font-size:14pt;border-color:#999}#printArea .prose h3{font-size:12pt}
+  #printArea h1,#printArea h2,#printArea h3{break-after:avoid}
+  #printArea pre,#printArea table,#printArea .katex-display,#printArea blockquote,#printArea img{break-inside:avoid}
+  #printArea .cb pre{background:#f4f4f4!important;border:0.5pt solid #bbb;white-space:pre-wrap}
+  #printArea .cp{display:none}
+  #printArea a{color:#000;text-decoration:underline}
+  #printArea .wl{border:0;text-decoration:underline}
+  #printArea .prose th{background:#eee!important}
+  #printArea .gap{margin:10pt 0;text-align:center;color:#888;font-size:9pt}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;transition:.2s;pointer-events:none;z-index:30}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
@@ -244,6 +270,16 @@ article.sheet{background-image:none}
 </style>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><h3 id="mT"></h3><p id="mB" class="hint"></p><div class="acts"><button class="btn" id="mNo">취소</button><button class="btn pri" id="mYes">확인</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
+<div id="prM" class="modal" hidden><div class="box ed" style="max-width:560px" role="dialog" aria-modal="true" aria-labelledby="prT"><h3 id="prT">인쇄</h3>
+<div class="prr" role="radiogroup" aria-label="인쇄 범위">
+<label><input type="radio" name="prR" value="all" checked> 노트 전체</label>
+<label><input type="radio" name="prR" value="sel" id="prSelR"> 선택한 부분 <span class="hint" id="prSelH"></span></label>
+<label><input type="radio" name="prR" value="sec"> 섹션 골라서</label></div>
+<div id="prSecs" class="prsecs" hidden></div>
+<label class="prchk"><input type="checkbox" id="prHead" checked> 제목과 노트 정보(카테고리·상태·날짜) 포함</label>
+<p class="err" id="prErr"></p>
+<div class="acts"><button class="btn pri" id="prGo">인쇄</button><button class="btn" id="prX">취소</button></div></div></div>
+<div id="printArea" aria-hidden="true"></div>
 <div id="catM" class="modal" hidden><form class="box ed" id="catF" novalidate><h3 id="cT"></h3><p class="hint" id="cMsg"></p>
 <label>카테고리 경로<input id="cI" autocomplete="off" placeholder="큰분류/작은분류"></label><p class="hint">‘/’로 단계를 나눠요. 예: 무선통신/물리계층</p>
 <p class="err" id="cErr"></p><div class="acts"><button class="btn pri" type="submit" id="cOk"></button><button class="btn" type="button" id="cX">취소</button></div></form></div>
@@ -364,6 +400,33 @@ function home(){
   ${rev.length?`<div class="queue"><h3>정리 중인 노트</h3>${rev.slice(0,4).map(n=>`<a href="#${esc(n.id)}">${esc(n.title)}</a>`).join("")}</div>`:""}`})()}
   ${list.length?rowsHtml(list):empty}</div>`}
 
+function sections(pr){const kids=[...pr.children],hs=[];kids.forEach((c,i)=>{const m=/^H([1-3])$/.exec(c.tagName);if(m)hs.push({i,lv:+m[1],t:c.textContent.trim()})});
+  const out=[];if(kids.length&&(!hs.length||hs[0].i>0))out.push({t:"첫 제목 앞 내용",lv:0,from:0,to:hs.length?hs[0].i:kids.length});
+  hs.forEach((h,k)=>{let to=kids.length;for(let j=k+1;j<hs.length;j++)if(hs[j].lv<=h.lv){to=hs[j].i;break}out.push({t:h.t,lv:h.lv,from:h.i,to})});return out}
+function openPrint(n,pr,selBlocks){const m=$("#prM"),secs=sections(pr),box=$("#prSecs");
+  $("#prErr").textContent="";$("#prSelR").disabled=!selBlocks.length;
+  $("#prSelH").textContent=selBlocks.length?`(문단 ${selBlocks.length}개)`:"— 본문을 드래그해 선택한 뒤 ‘인쇄’를 누르면 쓸 수 있어요";
+  m.querySelector(`input[value="${selBlocks.length?"sel":"all"}"]`).checked=true;
+  const minLv=Math.min(...secs.filter(x=>x.lv).map(x=>x.lv),9);
+  box.innerHTML=`<div class="tools"><button type="button" class="linkb" data-pa="1">모두 선택</button><button type="button" class="linkb" data-pa="0">모두 해제</button></div>`+
+    secs.map((x,i)=>`<label class="${x.lv===0?"l0":x.lv>minLv?"l3":""}"><input type="checkbox" data-sec="${i}" checked> ${esc(x.t)}</label>`).join("");
+  box.querySelectorAll("[data-sec]").forEach(cb=>cb.onchange=()=>{const x=secs[+cb.dataset.sec];secs.forEach((y,j)=>{if(y.lv>x.lv&&x.lv>0&&y.from>=x.from&&y.to<=x.to)box.querySelector(`[data-sec="${j}"]`).checked=cb.checked})});
+  box.querySelectorAll("[data-pa]").forEach(b=>b.onclick=()=>box.querySelectorAll("[data-sec]").forEach(c=>c.checked=b.dataset.pa==="1"));
+  const sync=()=>{box.hidden=m.querySelector('input[name="prR"]:checked').value!=="sec"};m.querySelectorAll('input[name="prR"]').forEach(r=>r.onchange=sync);sync();
+  $("#prX").onclick=()=>{m.hidden=true};
+  $("#prGo").onclick=()=>{const mode=m.querySelector('input[name="prR"]:checked').value,kids=[...pr.children];let idx=[];
+    if(mode==="all")idx=kids.map((_,i)=>i);
+    else if(mode==="sel")idx=selBlocks.map(b=>kids.indexOf(b)).filter(i=>i>=0);
+    else{idx=kids.map((_,i)=>i).filter(i=>{let k=-1;secs.forEach((x,j)=>{if(x.from<=i&&i<x.to&&(k<0||x.from>=secs[k].from))k=j});return k>=0&&box.querySelector(`[data-sec="${k}"]`).checked})}
+    if(!idx.length){$("#prErr").textContent="인쇄할 내용을 하나 이상 골라 주세요.";return}
+    const pa=$("#printArea");pa.innerHTML="";
+    if($("#prHead").checked){const h=document.createElement("div");h.className="pa-h";h.innerHTML=`<h1>${esc(n.title)}</h1><div class="pa-m">${esc(catOf(n).split("/").join(" › "))} · ${esc(n.status)}${n.updated?` · ${fmtD(n.updated)}`:""}</div>`;pa.append(h)}
+    const body=document.createElement("div");body.className="prose";let prev=-2;
+    idx.forEach(i=>{if(mode!=="all"&&prev>=0&&i!==prev+1){const g=document.createElement("div");g.className="gap";g.textContent="⋯";body.append(g)}body.append(kids[i].cloneNode(true));prev=i});
+    pa.append(body);m.hidden=true;
+    const done=()=>{pa.innerHTML="";removeEventListener("afterprint",done)};addEventListener("afterprint",done);
+    setTimeout(()=>{try{window.print()}catch(e){toast("이 브라우저에서는 인쇄를 열 수 없어요")}},50)};
+  m.hidden=false;$("#prGo").focus()}
 function view(n){
   const backs=notes.filter(x=>x.id!==n.id&&(x.body||"").includes("[["+n.title+"]]"));
   const cat=catOf(n).split("/");
@@ -372,10 +435,14 @@ function view(n){
   <div class="meta"><select id="stSel" aria-label="상태">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select>
   <span class="tags">${(n.tags||[]).map(t=>`<button class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</span>
   <span>작성 ${fmtD(n.created)}${n.updated!==n.created?` · 수정 ${fmtD(n.updated)}`:""}</span>${n.source?`<span>출처: ${esc(n.source)}</span>`:""}</div>
-  <div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#edit-${esc(n.id)}">편집</a><button class="btn" data-pside="${esc(n.id)}">옆에 띄우기</button><button class="btn" id="cpMd">마크다운 복사</button><button class="btn danger" id="del">삭제</button></div>
+  <div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#edit-${esc(n.id)}">편집</a><button class="btn" data-pside="${esc(n.id)}">옆에 띄우기</button><button class="btn" id="cpMd">마크다운 복사</button><button class="btn" id="prBtn" title="본문 일부를 드래그해 선택한 뒤 누르면 그 부분만 인쇄할 수 있어요">인쇄</button><button class="btn danger" id="del">삭제</button></div>
   <div id="toc"></div><div class="prose" id="prose">${renderMd(n.body)}</div>
   <section class="back"><h3>이 노트를 참조하는 노트</h3>${backs.length?backs.map(b=>`<a href="#${esc(b.id)}">${esc(b.title)}</a>`).join(""):'<p class="hint">아직 없어요. 다른 노트에서 [['+esc(n.title)+']] 처럼 쓰면 여기에 나타나요.</p>'}</section></article>`;
   const pr=$("#prose");decorate(pr);
+  let selBlocks=[];const grab=()=>{const g=getSelection();if(!g||!g.rangeCount||g.isCollapsed)return;const r=g.getRangeAt(0);if(!pr.contains(r.commonAncestorContainer)&&!r.intersectsNode(pr))return;
+    const b=[...pr.children].filter(c=>r.intersectsNode(c));if(b.length)selBlocks=b};
+  $("#prBtn").addEventListener("mousedown",grab);$("#prBtn").addEventListener("touchstart",grab,{passive:true});
+  $("#prBtn").onclick=()=>{grab();openPrint(n,pr,selBlocks);selBlocks=[]};
   const hs=[...pr.querySelectorAll("h2,h3")];
   if(hs.length>2){$("#toc").innerHTML=`<nav class="toc"><b>목차</b>${hs.map((h,i)=>`<button class="${h.tagName.toLowerCase()}" data-toc="${i}">${esc(h.textContent)}</button>`).join("")}</nav>`;
     $("#toc").onclick=e=>{const b=e.target.closest("[data-toc]");if(b)hs[+b.dataset.toc].scrollIntoView({behavior:"smooth",block:"start"})}}
@@ -728,7 +795,7 @@ try{if(localStorage.getItem("lxOpen"))setPanel(true)}catch(e){}
 $("#copyPrompt").onclick=()=>copy(PROMPT,"정리 프롬프트를 복사했어요. Claude 대화에 붙여 넣으세요.");
 addEventListener("hashchange",route);
 const mq=matchMedia("(max-width:860px)");const syncSide=()=>{$("#side").open=!mq.matches};syncSide();mq.addEventListener("change",syncSide);
-addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="Escape"&&!$("#catM").hidden)$("#catM").hidden=true;if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="Escape"&&!$("#catM").hidden)$("#catM").hidden=true;if(e.key==="Escape"&&!$("#prM").hidden)$("#prM").hidden=true;if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
 
 (async()=>{
   try{const r=await fetch("notes.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);

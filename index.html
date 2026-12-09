@@ -242,6 +242,8 @@ article.sheet{background-image:none}
   #printArea .gap{margin:10pt 0;text-align:center;color:#888;font-size:9pt}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.upd{position:fixed;left:16px;bottom:16px;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-radius:12px;background:var(--ink);color:var(--paper);font-size:14px;box-shadow:0 12px 30px -14px rgba(0,0,0,.5)}.upd[hidden]{display:none}.upd .btn{height:36px}
+.ver{margin-top:24px;font-size:12px;color:var(--mut)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;transition:.2s;pointer-events:none;z-index:30}
 .toast.on{opacity:1;transform:translateX(-50%)}
 </style>
@@ -305,6 +307,7 @@ article.sheet{background-image:none}
 </style>
 <div id="modal" class="modal" hidden><div class="box" role="dialog" aria-modal="true"><h3 id="mT"></h3><p id="mB" class="hint"></p><div class="acts"><button class="btn" id="mNo">취소</button><button class="btn pri" id="mYes">확인</button></div></div></div>
 <div id="toast" class="toast" role="status"></div>
+<div id="upd" class="upd" hidden>사이트가 새 버전으로 바뀌었어요. <button type="button" class="btn pri" id="updBtn">새로고침</button></div>
 <div id="prM" class="modal" hidden><div class="box prbox" role="dialog" aria-modal="true" aria-labelledby="prT"><h3 id="prT">인쇄</h3>
 <div class="prr" role="radiogroup" aria-label="인쇄 범위">
 <label><input type="radio" name="prR" value="all" checked> 노트 전체</label>
@@ -365,6 +368,7 @@ source: Claude 대화 (${new Date().toLocaleDateString('ko-KR')})
 ## 예제 코드
 
 ## 더 볼 것`;
+const APPVER="2026-12-09.4";
 const STATUSES=["정리중","완료"];
 const normSt=s=>s==="완료"||s==="이해함"?"완료":"정리중";
 const $=s=>document.querySelector(s);
@@ -432,7 +436,7 @@ function renderSide(){
   const pn=notes.filter(n=>n.private).length,vsec=(pn||VAULT)?`<div class="h4r"><h4>비공개 노트</h4></div><div class="vrow"><span>${KEY?"잠금 풀림":"잠김"} · ${pn}개</span><button class="btn" data-vault="${KEY?"lock":"unlock"}">${KEY?"잠그기":"잠금 해제"}</button></div>`:"";
   sideIn.innerHTML=`<h4>상태</h4><ul><li><button class="f ${!F.status&&!F.cat&&!F.tag?"on":""}" data-all>전체 노트<span>${notes.length}</span></button></li>${STATUSES.map(s=>`<li><button class="f ${F.status===s?"on":""}" data-status="${s}">${s}<span>${sc(s)}</span></button></li>`).join("")}</ul>${vsec}
   <div class="h4r"><h4>카테고리</h4><button class="ic vis" data-catnew title="새 카테고리 만들기" aria-label="새 카테고리 만들기"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button></div>${notes.length?tree(root):'<p class="hint">아직 없어요. + 를 눌러 첫 카테고리를 만들어 보세요.</p>'}
-  <h4>태그</h4><div class="tags">${Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>`<button class="tag ${F.tag===t?"on":""}" data-tag="${esc(t)}">#${esc(t)} ${tc[t]}</button>`).join("")||'<p class="hint">아직 없어요</p>'}</div>`}
+  <h4>태그</h4><div class="tags">${Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>`<button class="tag ${F.tag===t?"on":""}" data-tag="${esc(t)}">#${esc(t)} ${tc[t]}</button>`).join("")||'<p class="hint">아직 없어요</p>'}</div><p class="ver">사이트 버전 ${APPVER}</p>`}
 
 const FOLDER='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15z"/></svg>';
 const rowsHtml=(list,showCat=true)=>`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${n.private?`<span class="pb"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>${n.locked?"잠김":"비공개"}</span>`:""}${showCat?esc(catOf(n).split("/").join(" › ")):""}${(n.tags||[]).map((t,i)=>`${showCat||i?" · ":""}#${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`;
@@ -574,24 +578,26 @@ async function uploadImage(file,B){
     IMGCACHE[path]=URL.createObjectURL(blob);swap(`![${name}](${path})`);toast("이미지를 넣었어요")}
   catch(e){swap("");toast("이미지를 올리지 못했어요: "+e.message)}}
 async function uploadMany(files,B){for(const f of files)await uploadImage(f,B)}
-function imgSizer(B,pv){const pop=$("#imgPop");let cur=null;
-  const find=()=>{if(!cur)return null;const re=/!\[([^\]\n]*)\]\(([^)\s]+)\)/g;let m,k=0;while((m=re.exec(B.value))){if(m[2]===cur.src){if(k===cur.k)return m;k++}}return null};
+const IS={B:null,pv:null,cur:null,bound:false};
+function imgSizer(B,pv){IS.B=B;IS.pv=pv;IS.cur=null;const pop=$("#imgPop");pop.hidden=true;
+  const find=()=>{const c=IS.cur,T=IS.B;if(!c||!T)return null;const re=/!\[([^\]\n]*)\]\(([^)\s]+)\)/g;let m,k=0;while((m=re.exec(T.value))){if(m[2]===c.src){if(k===c.k)return m;k++}}return null};
   const show=v=>{pop.querySelectorAll("[data-isz]").forEach(b=>b.classList.toggle("on",b.dataset.isz===v));const pc=/%$/.test(v)?parseInt(v):100;$("#ipR").value=pc;$("#ipV").textContent=v?v.replace(/^(\d+)$/,"$1px"):"원래 크기"};
-  const apply=v=>{const m=find();if(!m)return close();const base=m[1].replace(/\s*\|\s*\d{1,4}\s*(%|px)?$/,"");const t=`![${base}${v?"|"+v:""}](${m[2]})`;
-    const keep=B.selectionStart;B.setRangeText(t,m.index,m.index+m[0].length,"preserve");B.dispatchEvent(new Event("input"));show(v)};
-  const close=()=>{pop.hidden=true;cur=null;pv.querySelectorAll("img.sel").forEach(i=>i.classList.remove("sel"))};
+  const close=()=>{pop.hidden=true;IS.cur=null;if(IS.pv)IS.pv.querySelectorAll("img.sel").forEach(i=>i.classList.remove("sel"))};
+  const apply=v=>{const m=find();if(!m)return close();const T=IS.B,base=m[1].replace(/\s*\|\s*\d{1,4}\s*(%|px)?$/,"");const t=`![${base}${v?"|"+v:""}](${m[2]})`;
+    T.setRangeText(t,m.index,m.index+m[0].length,"preserve");T.dispatchEvent(new Event("input"));show(v)};
   pv.addEventListener("click",e=>{const img=e.target.closest("img");if(!img)return;const src=img.dataset.src;if(!src)return;
-    const same=[...pv.querySelectorAll("img")].filter(i=>i.dataset.src===src);cur={src,k:same.indexOf(img)};
+    const same=[...pv.querySelectorAll("img")].filter(i=>i.dataset.src===src);IS.cur={src,k:same.indexOf(img)};
     pv.querySelectorAll("img.sel").forEach(i=>i.classList.remove("sel"));img.classList.add("sel");
     const r=img.getBoundingClientRect();pop.hidden=false;const W=pop.offsetWidth,H=pop.offsetHeight;
     pop.style.left=Math.max(8,Math.min(innerWidth-W-8,r.left))+"px";pop.style.top=(r.bottom+8+H<innerHeight?r.bottom+8:Math.max(8,r.top-H-8))+"px";
     show(img.dataset.size||"");e.stopPropagation()});
-  pop.addEventListener("click",e=>{const b=e.target.closest("[data-isz]");if(b)apply(b.dataset.isz);e.stopPropagation()});
-  $("#ipR").addEventListener("input",e=>apply(e.target.value+"%"));
-  let downIn=false;document.addEventListener("pointerdown",e=>{downIn=pop.contains(e.target)||(e.target.closest&&!!e.target.closest("#pv img"))},true);
-  document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!downIn)close();downIn=false});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden)close()});
-  addEventListener("hashchange",close)}
+  if(IS.bound)return;IS.bound=true;IS.apply=apply;IS.close=close;
+  pop.addEventListener("click",e=>{const b=e.target.closest("[data-isz]");if(b)IS.apply(b.dataset.isz);e.stopPropagation()});
+  $("#ipR").addEventListener("input",e=>IS.apply(e.target.value+"%"));
+  let downIn=false;document.addEventListener("pointerdown",e=>{downIn=pop.contains(e.target)||!!(e.target.closest&&e.target.closest("#pv img"))},true);
+  document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target)&&!downIn)IS.close();downIn=false});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden)IS.close()});
+  addEventListener("hashchange",()=>IS.close())}
 function setupToolbar(B){
   $("#imgIn").onchange=e=>{const fs=[...e.target.files];e.target.value="";uploadMany(fs,B)};
   B.addEventListener("paste",e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith("image/"));if(fs.length){e.preventDefault();e.stopImmediatePropagation();uploadMany(fs,B)}});
@@ -965,6 +971,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data
   if(matchMedia("(max-width:860px)").matches&&b.closest("#side"))$("#side").open=false;go("notes")});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim();const h=location.hash.slice(1);if(h&&h!=="notes")go("notes");else{home();renderSide()}});
 $("#newBtn").onclick=()=>go("new");
+$("#updBtn").onclick=()=>location.reload();
+async function checkVer(){try{const r=await fetch("index.html?v="+Date.now(),{cache:"no-store"});if(!r.ok)return;const m=/const APPVER="([^"]+)"/.exec(await r.text());if(m&&m[1]!==APPVER)$("#upd").hidden=false}catch(e){}}
+setTimeout(checkVer,1500);setInterval(checkVer,5*60*1000);
 {const top=document.querySelector(".top"),setTop=()=>document.documentElement.style.setProperty("--toph",top.offsetHeight+"px");setTop();if(window.ResizeObserver){const tro=new ResizeObserver(setTop);tro.observe(top)}}
 let FS=+LS.get("sn-fs",17)||17;const setFS=v=>{FS=Math.min(26,Math.max(13,v));document.documentElement.style.setProperty("--fs",FS+"px");$("#fsV").textContent=FS;LS.set("sn-fs",FS)};setFS(FS);
 $("#fsDn").onclick=()=>setFS(FS-1);$("#fsUp").onclick=()=>setFS(FS+1);

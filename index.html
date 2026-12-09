@@ -106,6 +106,13 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .sm{grid-column:1/-1;color:var(--mut);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--mut)}
 .dt{white-space:nowrap;font-size:13px;color:var(--mut);text-align:right}
+.sec{margin:6px 0 10px;font-size:15px;color:var(--mut);font-family:inherit;font-weight:600}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-bottom:28px}
+.sub{display:grid;gap:6px;align-content:start;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
+.sub:hover{border-color:var(--blue);box-shadow:0 8px 22px -18px rgba(0,0,0,.5)}.sub:hover b{color:var(--blue)}
+.si{display:flex;gap:8px;align-items:flex-start}.si svg{flex:none;margin-top:3px;color:var(--blue)}.si b{font:600 17px/1.35 "Noto Serif KR",serif}
+.sub .c{font-size:13px;color:var(--mut)}
+.rec{display:grid;gap:2px;font-size:14px;padding-top:6px;border-top:1px dashed var(--line)}.rec span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rec span::before{content:"· ";color:var(--mut)}
 .empty{padding:40px 8px;text-align:center;color:var(--mut)}
 .empty b{display:block;color:var(--ink);font:600 20px "Noto Serif KR",serif;margin-bottom:6px}
 .queue{background:var(--paper);border:1px dashed var(--mut);border-radius:10px;padding:12px 16px;margin-bottom:22px}
@@ -335,15 +342,27 @@ function renderSide(){
   <div class="h4r"><h4>카테고리</h4><button class="ic vis" data-catnew title="새 카테고리 만들기" aria-label="새 카테고리 만들기"><svg width="14" height="14" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg></button></div>${notes.length?tree(root):'<p class="hint">아직 없어요. + 를 눌러 첫 카테고리를 만들어 보세요.</p>'}
   <h4>태그</h4><div class="tags">${Object.keys(tc).sort((a,b)=>tc[b]-tc[a]).map(t=>`<button class="tag ${F.tag===t?"on":""}" data-tag="${esc(t)}">#${esc(t)} ${tc[t]}</button>`).join("")||'<p class="hint">아직 없어요</p>'}</div>`}
 
+const FOLDER='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15z"/></svg>';
+const rowsHtml=(list,showCat=true)=>`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${showCat?esc(catOf(n).split("/").join(" › ")):""}${(n.tags||[]).map((t,i)=>`${showCat||i?" · ":""}#${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`;
 function home(){
   const list=sorted().filter(match),filtered=F.q||F.cat||F.tag||F.status;
-  const title=F.cat?F.cat.split("/").join(" › "):F.tag?"#"+F.tag:F.status?F.status:F.q?"검색 결과":"모든 노트";
-  const week=Date.now()-7*864e5,rev=notes.filter(n=>n.status==="정리중").sort((a,b)=>String(a.updated).localeCompare(String(b.updated)));
-  main.innerHTML=`<div class="sheet"><div class="hd"><h1>${esc(title)}</h1><div class="acts" style="margin:0">${F.cat?`<button class="btn pri" data-newcat="${esc(F.cat)}">이 카테고리에 새 노트</button><button class="btn" data-rencat="${esc(F.cat)}">카테고리 수정</button>`:""}${filtered?`<button class="btn" data-all>필터 지우기</button>`:""}</div></div>
-  ${filtered?`<p class="hint" style="margin:-8px 0 16px">${list.length}개 노트${F.q?` · “${esc(F.q)}” 검색`:""}</p>`:`<div class="stats"><div><b>${notes.length}</b>전체 노트</div><div><b>+${notes.filter(n=>new Date(n.created)>week).length}</b>최근 7일</div><div class="r"><b>${rev.length}</b>정리 중</div><div><b>${new Set(notes.map(catOf)).size}</b>카테고리</div></div>
-  ${rev.length?`<div class="queue"><h3>정리 중인 노트</h3>${rev.slice(0,4).map(n=>`<a href="#${esc(n.id)}">${esc(n.title)}</a>`).join("")}</div>`:""}`}
-  ${list.length?`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${esc(catOf(n).split("/").join(" › "))}${(n.tags||[]).map(t=>` · #${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`
-  :`<div class="empty"><b>${notes.length?"조건에 맞는 노트가 없어요":"아직 노트가 없어요"}</b>${notes.length?"검색어나 필터를 바꿔 보세요.":"Claude와 공부한 뒤 ‘정리 프롬프트 복사’로 정리를 받아 ‘새 노트’에 붙여 넣어 보세요."}</div>`}</div>`}
+  const folder=F.cat&&!F.q&&!F.tag&&!F.status;
+  const segs=F.cat?F.cat.split("/"):[];
+  const title=F.cat?segs[segs.length-1]:F.tag?"#"+F.tag:F.status?F.status:F.q?"검색 결과":"모든 노트";
+  const crumb=segs.length>1?`<nav class="crumb" style="margin-bottom:4px"><button data-all>모든 노트</button>${segs.slice(0,-1).map((c,i)=>`›<button data-cat="${esc(segs.slice(0,i+1).join("/"))}">${esc(c)}</button>`).join("")}</nav>`:"";
+  const acts=`<div class="acts" style="margin:0">${F.cat?`<button class="btn pri" data-newcat="${esc(F.cat)}">이 카테고리에 새 노트</button><button class="btn" data-rencat="${esc(F.cat)}">카테고리 수정</button>`:""}${filtered?`<button class="btn" data-all>필터 지우기</button>`:""}</div>`;
+  const head=`<div class="hd"><div>${crumb}<h1>${esc(title)}</h1></div>${acts}</div>`;
+  const empty=`<div class="empty"><b>${notes.length?"조건에 맞는 노트가 없어요":"아직 노트가 없어요"}</b>${notes.length?"검색어나 필터를 바꿔 보세요.":"Claude와 공부한 뒤 ‘정리 프롬프트 복사’로 정리를 받아 ‘새 노트’에 붙여 넣어 보세요."}</div>`;
+  if(folder){
+    const subs=new Map();for(const n of list){const c=catOf(n);if(!c.startsWith(F.cat+"/"))continue;const name=c.slice(F.cat.length+1).split("/")[0];const x=subs.get(name)||{name,path:F.cat+"/"+name,notes:[],deep:new Set()};x.notes.push(n);const rest=c.slice(x.path.length+1);if(rest)x.deep.add(rest.split("/")[0]);subs.set(name,x)}
+    const direct=list.filter(n=>catOf(n)===F.cat),S=[...subs.values()].sort((a,b)=>a.name.localeCompare(b.name));
+    main.innerHTML=`<div class="sheet">${head}<p class="hint" style="margin:-8px 0 20px">${S.length?`하위 분류 ${S.length}개 · `:""}노트 ${list.length}개</p>
+    ${S.length?`<h3 class="sec">하위 분류</h3><div class="subs">${S.map(x=>`<button class="sub" data-cat="${esc(x.path)}"><span class="si">${FOLDER}<b>${esc(x.name)}</b></span><span class="c">노트 ${x.notes.length}개${x.deep.size?` · 하위 분류 ${x.deep.size}개`:""}${x.notes.some(n=>n.status==="정리중")?` · 정리중 ${x.notes.filter(n=>n.status==="정리중").length}`:""}</span><span class="rec">${x.notes.slice(0,3).map(n=>`<span>${esc(n.title)}</span>`).join("")}</span></button>`).join("")}</div>`:""}
+    ${direct.length?`${S.length?`<h3 class="sec">이 분류의 노트</h3>`:""}${rowsHtml(direct,false)}`:S.length?"":empty}</div>`;return}
+  main.innerHTML=`<div class="sheet">${head}
+  ${filtered?`<p class="hint" style="margin:-8px 0 16px">${list.length}개 노트${F.q?` · “${esc(F.q)}” 검색`:""}</p>`:(()=>{const week=Date.now()-7*864e5,rev=notes.filter(n=>n.status==="정리중").sort((a,b)=>String(a.updated).localeCompare(String(b.updated)));return `<div class="stats"><div><b>${notes.length}</b>전체 노트</div><div><b>+${notes.filter(n=>new Date(n.created)>week).length}</b>최근 7일</div><div class="r"><b>${rev.length}</b>정리 중</div><div><b>${new Set(notes.map(catOf)).size}</b>카테고리</div></div>
+  ${rev.length?`<div class="queue"><h3>정리 중인 노트</h3>${rev.slice(0,4).map(n=>`<a href="#${esc(n.id)}">${esc(n.title)}</a>`).join("")}</div>`:""}`})()}
+  ${list.length?rowsHtml(list):empty}</div>`}
 
 function view(n){
   const backs=notes.filter(x=>x.id!==n.id&&(x.body||"").includes("[["+n.title+"]]"));

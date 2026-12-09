@@ -5,7 +5,7 @@ tags: []
 status: 정리중
 source: 
 created: 2026-12-09T04:50:20.110Z
-updated: 2026-12-09T04:51:30.343Z
+updated: 2026-12-09T05:06:19.706Z
 ---
 
 # 3. System Model and Video LTT Formulation 정리
@@ -23,6 +23,7 @@ Section III은 Video LTT의 처리 과정 전체(causal 비디오 인코딩 → 
 | E | 패킷 타이밍, 재생 제약, 최적화 문제 |
 
 ---
+
 
 ## 3.1 (A) Causal Video Encoding
 
@@ -45,6 +46,7 @@ $$(X_k, \xi^E_k) = E_\phi(V_k, \xi^E_{k-1}), \quad X_k \in \mathbb{R}^{d_k} \tag
 - **정규화:** 실수 좌표당 평균 전력이 1이 되도록 맞춘다. $\mathbb{E}\|X_k\|^2/d_k = 1$
 
 ---
+
 
 ## 3.2 (B) Transmitted Payload and Channel Observation
 

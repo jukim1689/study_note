@@ -143,6 +143,12 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 article.sheet{background-image:none}
 .prose h1{font-size:30px;margin:30px 0 12px}
 .prose img{display:block;max-width:100%;height:auto;margin:14px 0;border-radius:6px;border:1px solid var(--line)}
+.pv img{cursor:zoom-in}.pv img:hover{outline:2px solid var(--blue);outline-offset:2px}.pv img.sel{outline:2px solid var(--blue);outline-offset:2px}
+.imgpop{position:fixed;z-index:25;width:300px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);box-shadow:0 14px 34px -18px rgba(0,0,0,.5);display:grid;gap:8px;font-size:14px}
+.imgpop[hidden]{display:none}.ip-row{display:flex;flex-wrap:wrap;gap:4px}
+.ip-row button{height:32px;padding:0 9px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:13px}.ip-row button.on,.ip-row button:hover{border-color:var(--blue);color:var(--blue)}
+.ip-sl{display:flex;align-items:center;gap:10px}.ip-sl input{flex:1;accent-color:var(--blue)}.ip-sl span{min-width:44px;text-align:right;font-size:13px;color:var(--mut)}
+.imgpop code{font:12px "JetBrains Mono",monospace;background:var(--code);padding:0 4px;border-radius:4px}
 .prose .fs-sm{font-size:.85em}.prose .fs-lg{font-size:1.25em}.prose .fs-xl{font-size:1.5em;line-height:1.35}
 .prose h2{font-size:24px;margin:34px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .prose h3{font-size:19px;margin:24px 0 8px}
@@ -295,6 +301,10 @@ article.sheet{background-image:none}
 <p class="err" id="prErr"></p>
 <div class="acts"><button class="btn pri" id="prGo">인쇄</button><button class="btn" id="prX">취소</button></div></div></div>
 <div id="printArea" aria-hidden="true"></div>
+<div id="imgPop" class="imgpop" hidden role="dialog" aria-label="이미지 크기"><b>이미지 크기</b>
+<div class="ip-row"><button type="button" data-isz="25%">25%</button><button type="button" data-isz="50%">50%</button><button type="button" data-isz="75%">75%</button><button type="button" data-isz="100%">100%</button><button type="button" data-isz="">원래 크기</button></div>
+<label class="ip-sl"><input type="range" id="ipR" min="10" max="100" step="5" value="100" aria-label="폭 (%)"><span id="ipV">100%</span></label>
+<p class="hint">본문의 <code>![설명|50%](…)</code>처럼 | 뒤의 값이 크기예요. 숫자만 쓰면 픽셀이에요.</p></div>
 <div id="catM" class="modal" hidden><form class="box ed" id="catF" novalidate><h3 id="cT"></h3><p class="hint" id="cMsg"></p>
 <label>카테고리 경로<input id="cI" autocomplete="off" placeholder="큰분류/작은분류"></label><p class="hint">‘/’로 단계를 나눠요. 예: 무선통신/물리계층</p>
 <p class="err" id="cErr"></p><div class="acts"><button class="btn pri" type="submit" id="cOk"></button><button class="btn" type="button" id="cX">취소</button></div></form></div>
@@ -380,7 +390,9 @@ function renderMd(src){
   let html=DOMPurify.sanitize(marked.parse(parts.join(""),{gfm:true,breaks:true}));
   return html.replace(/QQMATH(\d+)QQ/g,(m,i)=>math[+i]||"").replace(/QQDOLLARQQ/g,"$")}
 function decorate(el){
-  el.querySelectorAll("img").forEach(img=>{const src=img.getAttribute("src")||"";img.loading="lazy";if(!/^images\//.test(src))return;
+  el.querySelectorAll("img").forEach(img=>{const src=img.getAttribute("src")||"";img.dataset.src=src;img.loading="lazy";
+    const sz=/^(.*?)\s*\|\s*(\d{1,4})\s*(%|px)?$/.exec(img.getAttribute("alt")||"");
+    if(sz){img.alt=sz[1];const n=+sz[2];img.style.width=sz[3]==="%"?Math.min(100,n)+"%":n+"px";img.dataset.size=sz[2]+(sz[3]==="%"?"%":"")}if(!/^images\//.test(src))return;
     if(IMGCACHE[src]){img.src=IMGCACHE[src];return}
     img.addEventListener("error",()=>{if(img.dataset.r||!CFG.owner||!CFG.repo)return;img.dataset.r="1";img.src=`https://raw.githubusercontent.com/${encodeURIComponent(CFG.owner)}/${encodeURIComponent(CFG.repo)}/${encodeURIComponent(CFG.branch||"main")}/${src}`})});
   el.querySelectorAll("pre").forEach(p=>{const w=document.createElement("div");w.className="cb";p.replaceWith(w);w.append(p);
@@ -533,6 +545,23 @@ async function uploadImage(file,B){
     IMGCACHE[path]=URL.createObjectURL(blob);swap(`![${name}](${path})`);toast("이미지를 넣었어요")}
   catch(e){swap("");toast("이미지를 올리지 못했어요: "+e.message)}}
 async function uploadMany(files,B){for(const f of files)await uploadImage(f,B)}
+function imgSizer(B,pv){const pop=$("#imgPop");let cur=null;
+  const find=()=>{if(!cur)return null;const re=/!\[([^\]\n]*)\]\(([^)\s]+)\)/g;let m,k=0;while((m=re.exec(B.value))){if(m[2]===cur.src){if(k===cur.k)return m;k++}}return null};
+  const show=v=>{pop.querySelectorAll("[data-isz]").forEach(b=>b.classList.toggle("on",b.dataset.isz===v));const pc=/%$/.test(v)?parseInt(v):100;$("#ipR").value=pc;$("#ipV").textContent=v?v.replace(/^(\d+)$/,"$1px"):"원래 크기"};
+  const apply=v=>{const m=find();if(!m)return close();const base=m[1].replace(/\s*\|\s*\d{1,4}\s*(%|px)?$/,"");const t=`![${base}${v?"|"+v:""}](${m[2]})`;
+    const keep=B.selectionStart;B.setRangeText(t,m.index,m.index+m[0].length,"preserve");B.dispatchEvent(new Event("input"));show(v)};
+  const close=()=>{pop.hidden=true;cur=null;pv.querySelectorAll("img.sel").forEach(i=>i.classList.remove("sel"))};
+  pv.addEventListener("click",e=>{const img=e.target.closest("img");if(!img)return;const src=img.dataset.src;if(!src)return;
+    const same=[...pv.querySelectorAll("img")].filter(i=>i.dataset.src===src);cur={src,k:same.indexOf(img)};
+    pv.querySelectorAll("img.sel").forEach(i=>i.classList.remove("sel"));img.classList.add("sel");
+    const r=img.getBoundingClientRect();pop.hidden=false;const W=pop.offsetWidth,H=pop.offsetHeight;
+    pop.style.left=Math.max(8,Math.min(innerWidth-W-8,r.left))+"px";pop.style.top=(r.bottom+8+H<innerHeight?r.bottom+8:Math.max(8,r.top-H-8))+"px";
+    show(img.dataset.size||"");e.stopPropagation()});
+  pop.addEventListener("click",e=>{const b=e.target.closest("[data-isz]");if(b)apply(b.dataset.isz);e.stopPropagation()});
+  $("#ipR").addEventListener("input",e=>apply(e.target.value+"%"));
+  document.addEventListener("click",e=>{if(!pop.hidden&&!pop.contains(e.target))close()});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden)close()});
+  pv.addEventListener("scroll",close);addEventListener("hashchange",close)}
 function setupToolbar(B){
   $("#imgIn").onchange=e=>{const fs=[...e.target.files];e.target.value="";uploadMany(fs,B)};
   B.addEventListener("paste",e=>{const fs=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>f.type.startsWith("image/"));if(fs.length){e.preventDefault();e.stopImmediatePropagation();uploadMany(fs,B)}});
@@ -564,7 +593,7 @@ function edit(n){
   <label>태그 (쉼표로 구분)<input id="eG" value="${esc((n.tags||[]).join(", "))}" placeholder="ODE, 생성모델"></label>
   <label>상태<select id="eS">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select></label>
   <label>출처<input id="eR" value="${esc(n.source)}" placeholder="Claude 대화 (날짜)"></label></div>
-  <p class="hint">Claude가 정리한 마크다운을 본문에 그대로 붙여 넣으면 맨 위 --- 사이의 제목·카테고리·태그·상태가 자동으로 채워져요. 수식은 $…$ (<button type="button" class="linkb" data-panel>수식 가이드 열기</button>), 노트 링크는 [[제목]]. 다른 노트를 보면서 쓰려면 <button type="button" class="linkb" data-ppick>노트 옆에 띄우기</button>.</p>
+  <p class="hint">Claude가 정리한 마크다운을 본문에 그대로 붙여 넣으면 맨 위 --- 사이의 제목·카테고리·태그·상태가 자동으로 채워져요. 수식은 $…$ (<button type="button" class="linkb" data-panel>수식 가이드 열기</button>), 노트 링크는 [[제목]]. 다른 노트를 보면서 쓰려면 <button type="button" class="linkb" data-ppick>노트 옆에 띄우기</button>. 미리보기의 이미지를 누르면 크기를 바꿀 수 있어요.</p>
   <div class="split"><div class="bodyc"><span class="lbl">본문 (마크다운)</span><div class="tbw"><div class="tb" role="toolbar" aria-label="서식">
 <span class="tg"><button type="button" data-md="h1" title="큰 제목">제목1</button><button type="button" data-md="h2" title="제목">제목2</button><button type="button" data-md="h3" title="작은 제목">제목3</button></span>
 <span class="tg"><button type="button" data-md="b" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-md="i" title="기울임 (Ctrl+I)"><i>I</i></button><button type="button" data-md="s" title="취소선"><s>S</s></button><button type="button" data-md="code" title="코드">&lt;/&gt;</button></span>
@@ -575,7 +604,7 @@ function edit(n){
 </div><input type="file" id="imgIn" accept="image/png,image/jpeg,image/gif,image/webp,image/svg+xml" multiple hidden><div class="tbpop" id="tbPop" hidden><label>행<input id="tpR" type="number" min="1" max="30" value="3"></label><label>열<input id="tpC" type="number" min="1" max="12" value="3"></label><button type="button" class="btn pri" id="tpOk">표 넣기</button><button type="button" class="btn" id="tpX">취소</button></div></div><textarea id="eB" spellcheck="false" aria-label="본문">${esc(n.body)}</textarea></div><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
   <p class="err" id="eE"></p>
   <div class="acts eacts"><button class="btn pri" type="submit" title="저장하고 노트 화면으로">저장</button><button class="btn" type="button" id="eQ" title="쓰던 화면에 머문 채로 저장 (Ctrl+S)">중간 저장</button><button class="btn" type="button" id="eX">취소</button><span class="qinfo" id="qInfo" aria-live="polite"></span></div></form></div>`;
-  const B=$("#eB"),pv=$("#pv");let t;setupToolbar(B);
+  const B=$("#eB"),pv=$("#pv");let t;setupToolbar(B);imgSizer(B,pv);
   const prev=()=>{pv.innerHTML=renderMd(B.value)||'<p class="hint">본문을 쓰면 여기에 보여요.</p>';decorate(pv)};prev();
   const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category&&!lockCat)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
   B.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(prev,250)});

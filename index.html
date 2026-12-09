@@ -36,6 +36,9 @@ pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
 .btn:hover{border-color:var(--mut)}
 .ico{width:44px;padding:0;display:inline-grid;place-items:center;flex:none}
 #sideBtn[aria-pressed=true]{color:var(--blue)}
+.fsz{display:inline-flex;align-items:center;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--paper);flex:none}
+.fsz button{height:42px;min-width:40px;border:0;background:none;border-radius:9px;font-size:15px}.fsz button:hover{background:var(--blue2);color:var(--blue)}.fsz sub,.fsz sup{font-size:10px}
+.fsz span{min-width:26px;text-align:center;font-size:13px;color:var(--mut)}
 a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .pri{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0d1020)}
 .pri:hover{filter:brightness(1.08)}
@@ -47,6 +50,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:var(--in
   <button class="btn ico" id="sideBtn" aria-pressed="true" aria-label="분류 바 접기·펼치기" title="분류 바 접기·펼치기 ( [ 키 )"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M7.5 3.5v13"/><path d="M4.5 7h1M4.5 9.5h1M4.5 12h1" stroke-linecap="round"/></svg></button>
   <a class="brand" href="#notes">공부 노트</a>
   <input id="q" type="search" placeholder="제목·내용·태그 검색" aria-label="검색">
+  <div class="fsz" role="group" aria-label="글자 크기"><button id="fsDn" title="글자 작게" aria-label="글자 작게">가<sub>−</sub></button><span id="fsV" title="본문 글자 크기">17</span><button id="fsUp" title="글자 크게" aria-label="글자 크게">가<sup>+</sup></button></div>
   <button class="btn" id="lxToggle" aria-pressed="false" title="수식 가이드를 옆에 띄우기">수식 가이드</button>
   <button class="btn" id="copyPrompt" title="Claude에게 대화를 노트로 정리해 달라고 할 때 쓰는 프롬프트">정리 프롬프트 복사</button>
   <button class="btn" id="ghBtn">GitHub 연결</button>
@@ -135,9 +139,10 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .toc button{display:block;border:0;background:none;padding:3px 0;text-align:left;color:var(--mut);font-size:14px}
 .toc button:hover{color:var(--blue)}.toc .h3{padding-left:12px}
 @media(max-width:1000px){.toc{float:none;width:auto;margin:16px 0}}
-.prose{max-width:min(100%,1080px);font-size:17px}
+.prose{max-width:min(100%,1080px);font-size:var(--fs,17px)}
 article.sheet{background-image:none}
 .prose h1{font-size:30px;margin:30px 0 12px}
+.prose .fs-sm{font-size:.85em}.prose .fs-lg{font-size:1.25em}.prose .fs-xl{font-size:1.5em;line-height:1.35}
 .prose h2{font-size:24px;margin:34px 0 10px;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .prose h3{font-size:19px;margin:24px 0 8px}
 .prose a{color:var(--blue)}
@@ -165,17 +170,19 @@ article.sheet{background-image:none}
 .g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 @media(max-width:1000px){.split{grid-template-columns:minmax(0,1fr)}}
-.ed textarea{min-height:480px;font:14px/1.6 "JetBrains Mono",monospace;resize:vertical}
+.ed textarea{min-height:480px;font:calc(var(--fs,17px) - 3px)/1.6 "JetBrains Mono",monospace;resize:vertical}
 .bodyc{display:grid;gap:4px}.lbl{font-size:14px;font-weight:500}
 .tbw{position:sticky;top:65px;z-index:3}
 .tb{display:flex;flex-wrap:wrap;gap:4px 8px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
 .tg{display:flex;gap:2px}.tg+.tg{padding-left:8px;border-left:1px solid var(--line)}
 .tb button{min-width:34px;height:34px;padding:0 8px;border:0;border-radius:7px;background:none;font-size:13px;white-space:nowrap}
 .tb button:hover{background:var(--blue2);color:var(--blue)}
+.tbsel{height:34px;border:0;border-radius:7px;background:none;font-size:13px;padding:0 6px;color:inherit}.tbsel:hover{background:var(--blue2)}
 .tbpop{position:absolute;left:0;top:calc(100% + 6px);display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);box-shadow:0 12px 30px -16px rgba(0,0,0,.4)}
 .tbpop[hidden]{display:none}.tbpop label{display:grid;gap:2px;font-size:13px}.tbpop input{width:80px;min-height:40px}.tbpop .btn{height:40px}
 .pv{border:1px solid var(--line);border-radius:10px;padding:4px 18px;background:var(--paper);max-height:620px;overflow:auto}
 .hint{font-size:13px;color:var(--mut);margin:0}
+.eacts{align-items:center}.qinfo{font-size:13px;color:var(--mut);margin-left:6px}.qinfo.dirty{color:light-dark(#9a6700,#e3b341)}
 .err{color:var(--red);font-size:14px;margin:0}
 .modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.4);padding:16px}
 .modal[hidden]{display:none}
@@ -255,7 +262,7 @@ article.sheet{background-image:none}
 #npB .np-t{margin:4px 0 8px;font-size:26px}
 #npB .prose h1{font-size:23px;margin:24px 0 10px}#npB .prose h2{font-size:20px;margin:26px 0 8px}#npB .prose h3{font-size:17px}
 #npB .prose table{font-size:14px}#npB .prose th{background:var(--code)}
-#npB .prose{font-size:16px;max-width:none}
+#npB .prose{font-size:calc(var(--fs,17px) - 1px);max-width:none}
 #npB .meta{padding-bottom:12px}
 .pk-q{width:100%;height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:16px;margin-bottom:10px}
 .pk{display:grid;gap:2px;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:var(--paper)}
@@ -491,7 +498,16 @@ function mdAct(B,k){switch(k){
   case "m":return mdWrap(B,"$","$","x^2");
   case "mm":{const sel=B.value.slice(B.selectionStart,B.selectionEnd)||"x^2";return mdBlock(B,"$$\n"+sel+"\n$$",3,3+sel.length)}
   case "table":{const p=$("#tbPop");p.hidden=false;$("#tpR").focus();$("#tpR").select();return}}}
+function mdSize(B,k){const v=B.value;let a=B.selectionStart,b=B.selectionEnd;
+  const open=/<span class="fs-(sm|lg|xl)">$/.exec(v.slice(0,a)),close=v.slice(b).startsWith("</span>");
+  if(open&&close){a-=open[0].length;b+=7;B.setSelectionRange(a,b)}
+  let sel=v.slice(a,b).replace(/<span class="fs-(?:sm|lg|xl)">|<\/span>/g,"");
+  if(k==="x"){if(a===b)return;mdInsert(B,sel,0,sel.length);return}
+  if(!sel){const ph="크기를 바꿀 글자";const t=`<span class="fs-${k}">${ph}</span>`;mdInsert(B,t,20,20+ph.length);return}
+  const out=sel.split("\n").map(l=>{if(!l.trim())return l;const m=/^(\s*(?:#{1,6}\s+|[-*+] \[[ xX]\] |[-*+] |\d+[.)] |> )?)(.*)$/.exec(l);return m[1]+`<span class="fs-${k}">${m[2]}</span>`}).join("\n");
+  mdInsert(B,out,0,out.length)}
 function setupToolbar(B){
+  $("#tbSize").addEventListener("change",e=>{const k=e.target.value;e.target.value="";if(k)mdSize(B,k)});
   document.querySelector(".tb").addEventListener("mousedown",e=>{if(e.target.closest("button"))e.preventDefault()});
   document.querySelector(".tb").addEventListener("click",e=>{const b=e.target.closest("[data-md]");if(b)mdAct(B,b.dataset.md)});
   $("#tpX").onclick=()=>{$("#tbPop").hidden=true;B.focus()};
@@ -504,7 +520,8 @@ function setupToolbar(B){
       const mk=m[3]?(+m[3]+1)+m[2].slice(m[3].length):m[2].replace(/\[[xX]\]/,"[ ]");mdInsert(B,"\n"+m[1]+mk);return}
     if(e.key==="Tab"&&!mod){const v=B.value,ls=v.lastIndexOf("\n",B.selectionStart-1)+1;if(!LIST.test(v.slice(ls,v.indexOf("\n",ls)<0?v.length:v.indexOf("\n",ls))))return;
       e.preventDefault();mdLines(B,lines=>lines.map(l=>e.shiftKey?l.replace(/^ {1,2}/,""):"  "+l))}})}
-let newCat=null;
+let newCat=null,editorDirty=false,lastHash=location.hash.slice(1);
+addEventListener("beforeunload",e=>{if(editorDirty){e.preventDefault();e.returnValue=""}});
 function edit(n){
   const lockCat=!n&&newCat!==null;const startCat=newCat!==null?newCat:(F.cat||"");newCat=null;
   const isNew=!n;n=n||{title:"",category:startCat,tags:F.tag?[F.tag]:[],status:"정리중",source:"",body:""};
@@ -520,23 +537,36 @@ function edit(n){
   <div class="split"><div class="bodyc"><span class="lbl">본문 (마크다운)</span><div class="tbw"><div class="tb" role="toolbar" aria-label="서식">
 <span class="tg"><button type="button" data-md="h1" title="큰 제목">제목1</button><button type="button" data-md="h2" title="제목">제목2</button><button type="button" data-md="h3" title="작은 제목">제목3</button></span>
 <span class="tg"><button type="button" data-md="b" title="굵게 (Ctrl+B)"><b>B</b></button><button type="button" data-md="i" title="기울임 (Ctrl+I)"><i>I</i></button><button type="button" data-md="s" title="취소선"><s>S</s></button><button type="button" data-md="code" title="코드">&lt;/&gt;</button></span>
+<span class="tg"><select class="tbsel" id="tbSize" title="선택한 글자의 크기" aria-label="선택한 글자의 크기"><option value="">글자 크기</option><option value="sm">작게</option><option value="lg">크게</option><option value="xl">아주 크게</option><option value="x">원래대로</option></select></span>
 <span class="tg"><button type="button" data-md="ul" title="글머리표 목록">• 목록</button><button type="button" data-md="ol" title="번호 목록">1. 목록</button><button type="button" data-md="task" title="체크리스트">체크</button><button type="button" data-md="quote" title="인용">인용</button></span>
 <span class="tg"><button type="button" data-md="table" title="표 넣기">표</button><button type="button" data-md="pre" title="코드 블록">코드 블록</button><button type="button" data-md="hr" title="구분선">구분선</button></span>
 <span class="tg"><button type="button" data-md="link" title="링크 (Ctrl+K)">링크</button><button type="button" data-md="wiki" title="다른 노트 링크">[[노트]]</button><button type="button" data-md="m" title="문장 속 수식 (Ctrl+M)">$수식$</button><button type="button" data-md="mm" title="한 줄 수식 (Ctrl+Shift+M)">$$수식$$</button></span>
 </div><div class="tbpop" id="tbPop" hidden><label>행<input id="tpR" type="number" min="1" max="30" value="3"></label><label>열<input id="tpC" type="number" min="1" max="12" value="3"></label><button type="button" class="btn pri" id="tpOk">표 넣기</button><button type="button" class="btn" id="tpX">취소</button></div></div><textarea id="eB" spellcheck="false" aria-label="본문">${esc(n.body)}</textarea></div><div><span style="font-size:14px;font-weight:500">미리보기</span><div class="pv prose" id="pv"></div></div></div>
   <p class="err" id="eE"></p>
-  <div class="acts"><button class="btn pri" type="submit">저장</button><button class="btn" type="button" id="eX">취소</button></div></form></div>`;
+  <div class="acts eacts"><button class="btn pri" type="submit" title="저장하고 노트 화면으로">저장</button><button class="btn" type="button" id="eQ" title="쓰던 화면에 머문 채로 저장 (Ctrl+S)">중간 저장</button><button class="btn" type="button" id="eX">취소</button><span class="qinfo" id="qInfo" aria-live="polite"></span></div></form></div>`;
   const B=$("#eB"),pv=$("#pv");let t;setupToolbar(B);
   const prev=()=>{pv.innerHTML=renderMd(B.value)||'<p class="hint">본문을 쓰면 여기에 보여요.</p>';decorate(pv)};prev();
   const applyFM=()=>{const o=parseFM(B.value);if(!o)return;if(o.title)$("#eT").value=o.title;if(o.category&&!lockCat)$("#eC").value=o.category;if(o.tags)$("#eG").value=o.tags.join(", ");if(STATUSES.includes(o.status))$("#eS").value=o.status;if(o.source)$("#eR").value=o.source;B.value=o.body;toast("머리말에서 정보를 채웠어요")};
   B.addEventListener("input",()=>{clearTimeout(t);t=setTimeout(prev,250)});
   B.addEventListener("paste",()=>setTimeout(()=>{applyFM();prev()},0));
-  $("#eX").onclick=()=>go(isNew?"notes":n.id);
-  $("#ef").onsubmit=e=>{e.preventDefault();applyFM();
-    const title=$("#eT").value.trim();if(!title){$("#eE").textContent="제목을 입력해 주세요.";$("#eT").focus();return}
-    const dup=notes.find(x=>x.id!==n.id&&x.title.trim().toLowerCase()===title.toLowerCase());if(dup){$("#eE").textContent="같은 제목의 노트가 이미 있어요. [[링크]]가 헷갈리지 않도록 제목을 바꿔 주세요.";return}
+  $("#eX").onclick=()=>go(n.id||"notes");
+  editorDirty=false;const info=$("#qInfo");
+  $("#ef").addEventListener("input",()=>{if(!editorDirty){editorDirty=true;info.textContent="저장하지 않은 변경 있음";info.classList.add("dirty")}});
+  const collect=()=>{applyFM();$("#eE").textContent="";
+    const title=$("#eT").value.trim();if(!title){$("#eE").textContent="제목을 입력해 주세요.";$("#eT").focus();return null}
+    const dup=notes.find(x=>x.id!==n.id&&x.title.trim().toLowerCase()===title.toLowerCase());if(dup){$("#eE").textContent="같은 제목의 노트가 이미 있어요. [[링크]]가 헷갈리지 않도록 제목을 바꿔 주세요.";return null}
     const now=new Date().toISOString();
-    save({...n,id:n.id||"n-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,category:$("#eC").value.trim().replace(/\s*\/\s*/g,"/"),tags:$("#eG").value.split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean),status:$("#eS").value,source:$("#eR").value.trim(),body:B.value,created:n.created||now,updated:now})}}
+    return {...n,id:n.id||"n-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,category:$("#eC").value.trim().replace(/\s*\/\s*/g,"/"),tags:$("#eG").value.split(",").map(s=>s.trim().replace(/^#/,"")).filter(Boolean),status:$("#eS").value,source:$("#eR").value.trim(),body:B.value,created:n.created||now,updated:now}};
+  let qBusy=false;
+  const quick=async()=>{if(qBusy)return;const v=collect();if(!v)return;
+    if(!connected()){openSettings("노트를 저장하려면 먼저 GitHub 저장소를 연결해 주세요. 쓰던 내용은 이 화면에 그대로 있어요.");return}
+    qBusy=true;const q=$("#eQ");q.disabled=true;q.textContent="저장 중…";
+    try{await putNote(v);n=v;if(location.hash.slice(1)!=="edit-"+v.id)history.replaceState(null,"","#edit-"+v.id);lastHash="edit-"+v.id;
+      editorDirty=false;const d=new Date();info.classList.remove("dirty");info.textContent=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}에 중간 저장됨`;toast("중간 저장했어요")}
+    catch(x){toast("저장하지 못했어요: "+x.message)}finally{qBusy=false;q.disabled=false;q.textContent="중간 저장"}};
+  $("#eQ").onclick=quick;
+  $("#ef").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==="s"){e.preventDefault();quick()}});
+  $("#ef").onsubmit=e=>{e.preventDefault();const v=collect();if(!v)return;save(v)}}
 
 const connected=()=>!!(CFG.token&&CFG.owner&&CFG.repo);
 async function gh(path,opt={}){
@@ -576,7 +606,7 @@ async function save(n,stay){
   if(!connected()){openSettings("노트를 저장하려면 먼저 GitHub 저장소를 연결해 주세요. 쓰던 내용은 이 화면에 그대로 있어요.");return}
   if(busyNow)return;busyNow=true;toast("GitHub에 저장하는 중…");
   const v={...n};if(stay)v.updated=new Date().toISOString();const path=`notes/${v.id}.md`;
-  try{await putNote(v);toast(stay?"상태를 바꿨어요":"저장했어요");if(stay)route();else go(v.id)}
+  try{await putNote(v);if(!stay)editorDirty=false;toast(stay?"상태를 바꿨어요":"저장했어요");if(stay)route();else go(v.id)}
   catch(e){toast("저장하지 못했어요: "+e.message)}finally{busyNow=false}}
 async function remove(id){
   if(!connected()){openSettings("노트를 삭제하려면 먼저 GitHub 저장소를 연결해 주세요.");return}
@@ -776,7 +806,7 @@ function setPanel(open){const p=$("#lxPanel");
   try{localStorage.setItem("lxOpen",open?"1":"")}catch(e){}if(open){npSig="";renderPanel()}if(typeof autoSide==="function")autoSide()}
 
 function route(){
-  if(!ready)return;const h=decodeURIComponent(location.hash.slice(1));
+  if(!ready)return;const h=decodeURIComponent(location.hash.slice(1));lastHash=location.hash.slice(1);if(h!=="new"&&!h.startsWith("edit-"))editorDirty=false;
   document.body.classList.toggle("editing",h==="new"||h.startsWith("edit-"));
   if(h==="latex")latexPage();else if(h==="new")edit(null);else if(h.startsWith("edit-")&&find(h.slice(5)))edit(find(h.slice(5)));else if(find(h))view(find(h));else home();
   renderSide();if(typeof autoSide==="function")autoSide();if(typeof renderPanel==="function")renderPanel();if(!h.startsWith("n-")||!find(h))window.scrollTo(0,0);else window.scrollTo(0,0)}
@@ -787,6 +817,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data
   if(matchMedia("(max-width:860px)").matches&&b.closest("#side"))$("#side").open=false;go("notes")});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim();const h=location.hash.slice(1);if(h&&h!=="notes")go("notes");else{home();renderSide()}});
 $("#newBtn").onclick=()=>go("new");
+let FS=+LS.get("sn-fs",17)||17;const setFS=v=>{FS=Math.min(26,Math.max(13,v));document.documentElement.style.setProperty("--fs",FS+"px");$("#fsV").textContent=FS;LS.set("sn-fs",FS)};setFS(FS);
+$("#fsDn").onclick=()=>setFS(FS-1);$("#fsUp").onclick=()=>setFS(FS+1);
 function setSide(off,save=true){document.body.classList.toggle("sideoff",off);$("#sideBtn").setAttribute("aria-pressed",String(!off));if(save)LS.set("sn-sideoff",off)}
 let autoHid=false;
 function autoSide(){const want=!$("#lxPanel").hidden&&document.body.classList.contains("editing")&&matchMedia("(min-width:1100px)").matches;
@@ -800,7 +832,10 @@ $("#lxBig").onclick=()=>{if(PT.active==="latex")setPanel(false)};
 document.addEventListener("click",e=>{if(e.target.closest("[data-panel]"))openTab("latex")});
 try{if(localStorage.getItem("lxOpen"))setPanel(true)}catch(e){}
 $("#copyPrompt").onclick=()=>copy(PROMPT,"정리 프롬프트를 복사했어요. Claude 대화에 붙여 넣으세요.");
-addEventListener("hashchange",route);
+addEventListener("hashchange",async()=>{const now=location.hash.slice(1);
+  if(editorDirty&&now!==lastHash&&(lastHash==="new"||lastHash.startsWith("edit-"))){const target=now;history.replaceState(null,"","#"+lastHash);
+    if(await confirmBox("저장하지 않은 내용이 있어요","이 화면을 떠나면 마지막 저장 뒤에 쓴 내용이 사라져요. 그래도 떠날까요?")){editorDirty=false;location.hash=target}return}
+  route()});
 const mq=matchMedia("(max-width:860px)");const syncSide=()=>{$("#side").open=!mq.matches};syncSide();mq.addEventListener("change",syncSide);
 addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo").click();if(e.key==="Escape"&&!$("#setM").hidden)$("#setM").hidden=true;if(e.key==="Escape"&&!$("#catM").hidden)$("#catM").hidden=true;if(e.key==="Escape"&&!$("#prM").hidden)$("#prM").hidden=true;if(e.key==="["&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#sideBtn").click()}if(e.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$("#q").focus()}});
 

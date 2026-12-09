@@ -134,6 +134,10 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .meta select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:0 8px;font-size:14px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .acts .btn{height:40px;font-size:14px}
+.nacts{position:sticky;top:var(--toph,65px);z-index:4;align-items:center;margin:14px calc(-1*clamp(20px,3.5vw,44px)) 0;padding:10px clamp(20px,3.5vw,44px);background:var(--paper);transition:box-shadow .15s}
+.nacts.stuck{box-shadow:0 1px 0 var(--line),0 10px 18px -16px rgba(0,0,0,.45)}
+.nt-mini{display:none;flex:1 1 200px;font:600 16px/1.3 "Noto Serif KR",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;order:-1}
+.nacts.stuck .nt-mini{display:block}
 .toc{float:right;width:240px;margin:4px 0 16px 24px;padding:12px 14px;border-left:3px solid var(--blue);background:var(--paper);font-size:14px}
 .toc b{display:block;margin-bottom:4px}
 .toc button{display:block;border:0;background:none;padding:3px 0;text-align:left;color:var(--mut);font-size:14px}
@@ -470,10 +474,11 @@ function view(n){
   <div class="meta"><select id="stSel" aria-label="상태">${STATUSES.map(s=>`<option ${s===n.status?"selected":""}>${s}</option>`).join("")}</select>
   <span class="tags">${(n.tags||[]).map(t=>`<button class="tag" data-tag="${esc(t)}">#${esc(t)}</button>`).join("")}</span>
   <span>작성 ${fmtD(n.created)}${n.updated!==n.created?` · 수정 ${fmtD(n.updated)}`:""}</span>${n.source?`<span>출처: ${esc(n.source)}</span>`:""}</div>
-  <div class="acts"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#edit-${esc(n.id)}">편집</a><button class="btn" data-pside="${esc(n.id)}">옆에 띄우기</button><button class="btn" id="cpMd">마크다운 복사</button><button class="btn" id="prBtn" title="본문 일부를 드래그해 선택한 뒤 누르면 그 부분만 인쇄할 수 있어요">인쇄</button><button class="btn danger" id="del">삭제</button></div>
+  <div class="acts nacts" id="nacts"><span class="nt-mini" aria-hidden="true">${esc(n.title)}</span><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="#edit-${esc(n.id)}">편집</a><button class="btn" data-pside="${esc(n.id)}">옆에 띄우기</button><button class="btn" id="cpMd">마크다운 복사</button><button class="btn" id="prBtn" title="본문 일부를 드래그해 선택한 뒤 누르면 그 부분만 인쇄할 수 있어요">인쇄</button><button class="btn danger" id="del">삭제</button></div>
   <div id="toc"></div><div class="prose" id="prose">${renderMd(n.body)}</div>
   <section class="back"><h3>이 노트를 참조하는 노트</h3>${backs.length?backs.map(b=>`<a href="#${esc(b.id)}">${esc(b.title)}</a>`).join(""):'<p class="hint">아직 없어요. 다른 노트에서 [['+esc(n.title)+']] 처럼 쓰면 여기에 나타나요.</p>'}</section></article>`;
   const pr=$("#prose");decorate(pr);
+  {const bar=$("#nacts"),ttl=main.querySelector(".nt");if(window.IntersectionObserver&&ttl){const tob=new IntersectionObserver(([en])=>bar.classList.toggle("stuck",!en.isIntersecting&&en.boundingClientRect.top<0),{rootMargin:`-${(document.querySelector(".top").offsetHeight||65)+50}px 0px 0px 0px`});tob.observe(ttl)}}
   let selBlocks=[];const grab=()=>{const g=getSelection();if(!g||!g.rangeCount||g.isCollapsed)return;const r=g.getRangeAt(0);if(!pr.contains(r.commonAncestorContainer)&&!r.intersectsNode(pr))return;
     const b=[...pr.children].filter(c=>r.intersectsNode(c));if(b.length)selBlocks=b};
   $("#prBtn").addEventListener("mousedown",grab);$("#prBtn").addEventListener("touchstart",grab,{passive:true});
@@ -882,6 +887,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cat],[data
   if(matchMedia("(max-width:860px)").matches&&b.closest("#side"))$("#side").open=false;go("notes")});
 $("#q").addEventListener("input",e=>{F.q=e.target.value.trim();const h=location.hash.slice(1);if(h&&h!=="notes")go("notes");else{home();renderSide()}});
 $("#newBtn").onclick=()=>go("new");
+{const top=document.querySelector(".top"),setTop=()=>document.documentElement.style.setProperty("--toph",top.offsetHeight+"px");setTop();if(window.ResizeObserver){const tro=new ResizeObserver(setTop);tro.observe(top)}}
 let FS=+LS.get("sn-fs",17)||17;const setFS=v=>{FS=Math.min(26,Math.max(13,v));document.documentElement.style.setProperty("--fs",FS+"px");$("#fsV").textContent=FS;LS.set("sn-fs",FS)};setFS(FS);
 $("#fsDn").onclick=()=>setFS(FS-1);$("#fsUp").onclick=()=>setFS(FS+1);
 function setSide(off,save=true){document.body.classList.toggle("sideoff",off);$("#sideBtn").setAttribute("aria-pressed",String(!off));if(save)LS.set("sn-sideoff",off)}

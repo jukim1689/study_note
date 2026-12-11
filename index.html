@@ -111,6 +111,16 @@ button.tag:hover,.tag.on{border-color:var(--blue);color:var(--blue)}
 .sm{grid-column:1/-1;color:var(--mut);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--mut)}
 .dt{white-space:nowrap;font-size:13px;color:var(--mut);text-align:right}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.lhead .btn{height:36px;font-size:13px}.lhead .sec{margin:0}
+.rhint{margin:0 0 10px}
+.rlist{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.rrow{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid var(--line);background:var(--paper);cursor:grab}
+.rrow.dragging{opacity:.45;background:var(--blue2)}
+.grip{flex:none;color:var(--mut);display:grid;place-items:center;width:20px}
+.rt{flex:1;font:600 17px/1.35 "Noto Serif KR",serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rb{flex:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.rb:hover{border-color:var(--blue);color:var(--blue)}
+.rbar{margin-top:14px}
 .sec{margin:6px 0 10px;font-size:15px;color:var(--mut);font-family:inherit;font-weight:600}
 .subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-bottom:28px}
 .sub{display:grid;gap:6px;align-content:start;text-align:left;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
@@ -368,7 +378,7 @@ source: Claude 대화 (${new Date().toLocaleDateString('ko-KR')})
 ## 예제 코드
 
 ## 더 볼 것`;
-const APPVER="2026-12-09.4";
+const APPVER="2026-12-11.1";
 const STATUSES=["정리중","완료"];
 const normSt=s=>s==="완료"||s==="이해함"?"완료":"정리중";
 const $=s=>document.querySelector(s);
@@ -440,9 +450,35 @@ function renderSide(){
 
 const FOLDER='<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h3.6l1.8 2H16a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 15z"/></svg>';
 const rowsHtml=(list,showCat=true)=>`<ul class="list">${list.map(n=>`<li><a class="row" href="#${esc(n.id)}"><span class="tt">${esc(n.title||"제목 없음")}</span><span class="dt">${fmtD(n.updated)}</span><span class="sm">${esc(summary(n))}</span><span class="mt"><span class="st st-${esc(n.status)}">${esc(n.status||"정리중")}</span>${n.private?`<span class="pb"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>${n.locked?"잠김":"비공개"}</span>`:""}${showCat?esc(catOf(n).split("/").join(" › ")):""}${(n.tags||[]).map((t,i)=>`${showCat||i?" · ":""}#${esc(t)}`).join("")}</span></a></li>`).join("")}</ul>`;
+/* ---------- 노트 순서 ---------- */
+let ORDER={},REORDER=null;
+const catKey=c=>{let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<c.length;i++){const ch=c.charCodeAt(i);h1=Math.imul(h1^ch,2654435761);h2=Math.imul(h2^ch,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return "c"+(h2>>>0).toString(16).padStart(8,"0")+(h1>>>0).toString(16).padStart(8,"0")};
+function applyOrder(list,cat){const o=ORDER[catKey(cat)];if(!o||!o.length)return list;const ix=new Map(o.map((id,i)=>[id,i]));
+  return [...list.filter(n=>ix.has(n.id)).sort((a,b)=>ix.get(a.id)-ix.get(b.id)),...list.filter(n=>!ix.has(n.id)).sort((a,b)=>String(a.created).localeCompare(String(b.created)))]}
+async function saveOrder(msg){const path="order.json",sha=await fileSha(path);
+  const r=await gh(`/contents/${path}`,{method:"PUT",body:JSON.stringify({message:msg||"노트 순서 변경",content:b64(JSON.stringify(ORDER,null,2)+"\n"),branch:CFG.branch,...(sha?{sha}:{})})});
+  if(r.status===404)throw new Error("저장소나 브랜치를 찾지 못했어요");LS.set("sn-order",{data:ORDER,ts:new Date().toISOString()})}
+const reorderHtml=list=>`<p class="hint rhint">끌어서 옮기거나 화살표로 순서를 바꾼 뒤 <b>순서 저장</b>을 눌러 주세요.</p><ol class="rlist" id="rlist">${list.map(n=>`<li class="rrow" draggable="true" data-id="${esc(n.id)}"><span class="grip" aria-hidden="true"><svg width="14" height="18" viewBox="0 0 14 18" fill="currentColor"><circle cx="4" cy="4" r="1.5"/><circle cx="10" cy="4" r="1.5"/><circle cx="4" cy="9" r="1.5"/><circle cx="10" cy="9" r="1.5"/><circle cx="4" cy="14" r="1.5"/><circle cx="10" cy="14" r="1.5"/></svg></span><span class="rt">${esc(n.title||"제목 없음")}</span><span class="st st-${esc(n.status)}">${esc(n.status)}</span><button type="button" class="rb" data-mv="-1" aria-label="위로"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10l4-4 4 4"/></svg></button><button type="button" class="rb" data-mv="1" aria-label="아래로"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button></li>`).join("")}</ol>
+  <div class="acts rbar"><button class="btn pri" data-rsave>순서 저장</button><button class="btn" data-rcancel>취소</button></div>`;
+function bindReorder(){const ol=$("#rlist");if(!ol)return;let drag=null;
+  ol.addEventListener("dragstart",e=>{drag=e.target.closest(".rrow");if(!drag)return;drag.classList.add("dragging");e.dataTransfer.effectAllowed="move";try{e.dataTransfer.setData("text/plain",drag.dataset.id)}catch(x){}});
+  ol.addEventListener("dragend",()=>{if(drag)drag.classList.remove("dragging");drag=null});
+  ol.addEventListener("dragover",e=>{if(!drag)return;e.preventDefault();const over=e.target.closest(".rrow");if(!over||over===drag)return;const r=over.getBoundingClientRect();
+    if(e.clientY<r.top+r.height/2)over.before(drag);else over.after(drag)});
+  ol.addEventListener("drop",e=>e.preventDefault());
+  ol.addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(!b)return;const li=b.closest(".rrow");
+    if(b.dataset.mv==="-1"&&li.previousElementSibling)li.previousElementSibling.before(li);else if(b.dataset.mv==="1"&&li.nextElementSibling)li.nextElementSibling.after(li);b.focus()})}
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-reorder],[data-rsave],[data-rcancel]");if(!t)return;
+  if(t.hasAttribute("data-reorder")){REORDER=F.cat;home();return}
+  if(t.hasAttribute("data-rcancel")){REORDER=null;home();return}
+  if(!connected()){openSettings("순서를 저장하려면 먼저 GitHub 저장소를 연결해 주세요.");return}
+  const ids=[...document.querySelectorAll("#rlist .rrow")].map(li=>li.dataset.id),prev=ORDER[catKey(REORDER)];
+  ORDER[catKey(REORDER)]=ids;t.disabled=true;t.textContent="저장 중…";
+  try{await saveOrder();REORDER=null;home();toast("순서를 저장했어요")}catch(x){if(prev)ORDER[catKey(REORDER)]=prev;else delete ORDER[catKey(REORDER)];t.disabled=false;t.textContent="순서 저장";toast("순서를 저장하지 못했어요: "+x.message)}});
 function home(){
   const list=sorted().filter(match),filtered=F.q||F.cat||F.tag||F.status;
-  const folder=F.cat&&!F.q&&!F.tag&&!F.status;
+  const folder=F.cat&&!F.q&&!F.tag&&!F.status;if(!folder||REORDER!==F.cat)REORDER=null;
   const segs=F.cat?F.cat.split("/"):[];
   const title=F.cat?segs[segs.length-1]:F.tag?"#"+F.tag:F.status?F.status:F.q?"검색 결과":"모든 노트";
   const crumb=segs.length>1?`<nav class="crumb" style="margin-bottom:4px"><button data-all>모든 노트</button>${segs.slice(0,-1).map((c,i)=>`›<button data-cat="${esc(segs.slice(0,i+1).join("/"))}">${esc(c)}</button>`).join("")}</nav>`:"";
@@ -451,10 +487,10 @@ function home(){
   const empty=`<div class="empty"><b>${notes.length?"조건에 맞는 노트가 없어요":"아직 노트가 없어요"}</b>${notes.length?"검색어나 필터를 바꿔 보세요.":"Claude와 공부한 뒤 ‘정리 프롬프트 복사’로 정리를 받아 ‘새 노트’에 붙여 넣어 보세요."}</div>`;
   if(folder){
     const subs=new Map();for(const n of list){const c=catOf(n);if(!c.startsWith(F.cat+"/"))continue;const name=c.slice(F.cat.length+1).split("/")[0];const x=subs.get(name)||{name,path:F.cat+"/"+name,notes:[],deep:new Set()};x.notes.push(n);const rest=c.slice(x.path.length+1);if(rest)x.deep.add(rest.split("/")[0]);subs.set(name,x)}
-    const direct=list.filter(n=>catOf(n)===F.cat),S=[...subs.values()].sort((a,b)=>a.name.localeCompare(b.name));
+    const direct=applyOrder(list.filter(n=>catOf(n)===F.cat),F.cat),S=[...subs.values()].sort((a,b)=>a.name.localeCompare(b.name));
     main.innerHTML=`<div class="sheet">${head}<p class="hint" style="margin:-8px 0 20px">${S.length?`하위 분류 ${S.length}개 · `:""}노트 ${list.length}개</p>
     ${S.length?`<h3 class="sec">하위 분류</h3><div class="subs">${S.map(x=>`<button class="sub" data-cat="${esc(x.path)}"><span class="si">${FOLDER}<b>${esc(x.name)}</b></span><span class="c">노트 ${x.notes.length}개${x.deep.size?` · 하위 분류 ${x.deep.size}개`:""}${x.notes.some(n=>n.status==="정리중")?` · 정리중 ${x.notes.filter(n=>n.status==="정리중").length}`:""}</span><span class="rec">${x.notes.slice(0,3).map(n=>`<span>${esc(n.title)}</span>`).join("")}</span></button>`).join("")}</div>`:""}
-    ${direct.length?`${S.length?`<h3 class="sec">이 분류의 노트</h3>`:""}${rowsHtml(direct,false)}`:S.length?"":empty}</div>`;return}
+    ${direct.length?`<div class="lhead">${S.length?`<h3 class="sec">이 분류의 노트</h3>`:"<span></span>"}${direct.length>1&&REORDER!==F.cat?`<button class="btn" data-reorder>순서 바꾸기</button>`:""}</div>${REORDER===F.cat?reorderHtml(direct):rowsHtml(direct,false)}`:S.length?"":empty}</div>`;if(REORDER===F.cat)bindReorder();return}
   main.innerHTML=`<div class="sheet">${head}
   ${filtered?`<p class="hint" style="margin:-8px 0 16px">${list.length}개 노트${F.q?` · “${esc(F.q)}” 검색`:""}</p>`:(()=>{const week=Date.now()-7*864e5,rev=notes.filter(n=>n.status==="정리중").sort((a,b)=>String(a.updated).localeCompare(String(b.updated)));return `<div class="stats"><div><b>${notes.length}</b>전체 노트</div><div><b>+${notes.filter(n=>new Date(n.created)>week).length}</b>최근 7일</div><div class="r"><b>${rev.length}</b>정리 중</div><div><b>${new Set(notes.map(catOf)).size}</b>카테고리</div></div>
   ${rev.length?`<div class="queue"><h3>정리 중인 노트</h3>${rev.slice(0,4).map(n=>`<a href="#${esc(n.id)}">${esc(n.title)}</a>`).join("")}</div>`:""}`})()}
@@ -747,9 +783,11 @@ $("#catF").onsubmit=async e=>{e.preventDefault();const m=$("#catM"),to=normCat($
   const from=m.dataset.path;if(to===from){m.hidden=true;return}
   if(to.startsWith(from+"/")){err.textContent="자기 하위 카테고리 안으로는 옮길 수 없어요.";return}
   if(!connected()){m.hidden=true;openSettings("카테고리를 바꾸려면 먼저 GitHub 저장소를 연결해 주세요.");return}
-  const list=notes.filter(n=>catOf(n)===from||catOf(n).startsWith(from+"/"));
+  const list=notes.filter(n=>catOf(n)===from||catOf(n).startsWith(from+"/"));const oldCats=[...new Set(list.map(catOf))];
   $("#cOk").disabled=true;let done=0;
   try{for(const n of list){err.textContent=`옮기는 중… ${done}/${list.length}`;await putNote({...n,category:to+catOf(n).slice(from.length)},`카테고리 변경: ${from} → ${to} (${n.title})`);done++}
+    {let moved=false;for(const c of oldCats){const ok=catKey(c),nk=catKey(to+c.slice(from.length));if(ORDER[ok]){ORDER[nk]=[...(ORDER[nk]||[]),...ORDER[ok].filter(id=>!(ORDER[nk]||[]).includes(id))];delete ORDER[ok];moved=true}}
+      if(moved)try{await saveOrder("노트 순서 옮기기 (카테고리 변경)")}catch(x){toast("순서 정보를 옮기지 못했어요: "+x.message)}}
     m.hidden=true;if(F.cat===from||F.cat.startsWith(from+"/"))F.cat=to+F.cat.slice(from.length);toast(`노트 ${done}개의 카테고리를 바꿨어요`);route()}
   catch(x){err.textContent=`${done}개를 옮긴 뒤 멈췄어요: ${x.message}. 다시 누르면 나머지를 옮겨요.`;route()}
   finally{$("#cOk").disabled=false}};
@@ -999,7 +1037,7 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#modal").hidden)$("#mNo"
 
 (async()=>{
   try{const r=await fetch("notes.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);
-    const j=await r.json();base=Array.isArray(j.notes)?j.notes:[];VAULT=j.vault||LS.get("sn-vault",null);if(j.vault)LS.set("sn-vault",j.vault);await restoreKey();const g=j.generated||"",day=new Date(Date.now()-864e5).toISOString();
+    const j=await r.json();base=Array.isArray(j.notes)?j.notes:[];VAULT=j.vault||LS.get("sn-vault",null);ORDER=j.order||{};{const lo=LS.get("sn-order",null),gg=j.generated||"",dd=new Date(Date.now()-864e5).toISOString();if(lo&&(!gg||lo.ts>gg)&&lo.ts>dd)ORDER=lo.data;else LS.set("sn-order",null)}if(j.vault)LS.set("sn-vault",j.vault);await restoreKey();const g=j.generated||"",day=new Date(Date.now()-864e5).toISOString();
     for(const id in pending){if((g&&pending[id].ts<g)||pending[id].ts<day)delete pending[id]}LS.set("sn-pending",pending);merge()}
   catch(e){base=[];merge();banner("notes.json을 불러오지 못했어요 ("+e.message+"). GitHub Actions 배포가 끝났는지 확인해 주세요.")}
   ready=true;updConn();route()})();

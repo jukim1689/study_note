@@ -58,9 +58,13 @@ let vault = null;
 if (fs.existsSync("vault.json")) {
   try { vault = JSON.parse(fs.readFileSync("vault.json", "utf8")); } catch { console.warn("vault.json을 읽지 못했어요"); }
 }
+let order = null;
+if (fs.existsSync("order.json")) {
+  try { order = JSON.parse(fs.readFileSync("order.json", "utf8")); } catch { console.warn("order.json을 읽지 못했어요"); }
+}
 fs.writeFileSync(
   path.join(OUT, "notes.json"),
-  JSON.stringify({ generated: new Date().toISOString(), ...(vault ? { vault } : {}), notes })
+  JSON.stringify({ generated: new Date().toISOString(), ...(vault ? { vault } : {}), ...(order ? { order } : {}), notes })
 );
 for (const f of STATIC) {
   if (fs.existsSync(f)) fs.copyFileSync(f, path.join(OUT, f));
